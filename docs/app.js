@@ -20,9 +20,9 @@
   const LEVELS = ['SFW', 'Teasing', 'Explicit'];
 
   const S = {
-    me: null, models: [], catalog: D.CATALOG,
+    me: null, models: [], catalog: D.CATALOG, sets: D.SETS || [], elements: D.ELEMENTS || [],
     tab: 'new', dept: null, mtab: 'tasks', gsub: 'light', os: 'ios',
-    form: { model: '', codes: {}, deadline: plusDays(2), brief: '', refs: '' },
+    form: { model: '', codes: {}, deadline: plusDays(2), brief: '', refs: '', mode: 'set', line: 'База', sub: '', set: '', location: '' },
     custom: { model: '', fan: '', format: 'Видео', level: 'Teasing', price: '', deadline: plusDays(2), brief: '', refs: '' },
     filter: { model: '', status: 'active' },
     preview: '',
@@ -54,6 +54,18 @@
     return out;
   }
   function cat(code) { return S.catalog.find(c => c.code === code); }
+  const STAGES = D.STAGES || ['Дразнилка', 'Трипвайер 1', 'Трипвайер 2', 'Основной', 'Апсейл', 'Даунсейл'];
+  const LOCATIONS = ['Спальня', 'Ванная', 'Кухня', 'Гостиная', 'Улица'];
+  const FMT_ICON = f => /видео/i.test(f) ? 'video' : /голос/i.test(f) ? 'mic' : 'image';
+  function setById(id) { return S.sets.find(x => x.id === String(id || '').trim()); }
+  /** Свои элементы сета или, если их нет, элементы базового сета (колонка «Основа»). */
+  function elementsFor(id) {
+    const own = S.elements.filter(e => e.set === id);
+    if (own.length) return sortStages(own);
+    const set = setById(id);
+    return set && set.base ? sortStages(S.elements.filter(e => e.set === set.base)) : [];
+  }
+  function sortStages(a) { return a.slice().sort((x, y) => STAGES.indexOf(x.stage) - STAGES.indexOf(y.stage)); }
   function deptsAllowed() { return S.me.role === 'админ' ? Object.keys(D.DEPTS) : [S.me.dept]; }
   function links(s) {
     return String(s || '').split(/[\s,]+/).filter(Boolean).map(u => /^https?:\/\//i.test(u)
@@ -93,6 +105,17 @@
   function closeModal() { document.getElementById('modal').hidden = true; document.body.style.overflow = ''; }
   document.getElementById('modal').addEventListener('click', e => {
     if (e.target.id === 'modal' || e.target.closest('[data-close]')) { closeModal(); return; }
+    const sb = e.target.closest('[data-sst]');
+    if (sb) {
+      sb.disabled = true;
+      call('status', { id: sb.dataset.id, stage: sb.dataset.stage, status: sb.dataset.sst }).then(res => {
+        const r = S.requests.find(x => x.id === sb.dataset.id);
+        if (r && res.request) { r.status = res.request.status; r.stages = res.request.stages || r.stages; }
+        toast(sb.dataset.stage + ': ' + sb.dataset.sst + '. Отдел получил уведомление');
+        closeModal(); render();
+      }).catch(err => { toast(err.message, true); sb.disabled = false; });
+      return;
+    }
     const a = e.target.closest('a[data-link]');
     if (a) { e.preventDefault(); tg && tg.openLink ? tg.openLink(a.dataset.link) : window.open(a.dataset.link, '_blank'); }
   });
@@ -121,6 +144,8 @@
       const r = await call('me');
       S.me = r.me; S.models = r.models || [];
       if (r.catalog && r.catalog.length) S.catalog = r.catalog;
+      if (r.sets && r.sets.length) S.sets = r.sets;
+      if (r.elements && r.elements.length) S.elements = r.elements;
       S.dept = deptsAllowed()[0];
       S.tab = S.me.role === 'модель' ? 'model' : 'new';
       document.getElementById('who').innerHTML = `<span class="av">${I(S.me.role === 'модель' ? 'camera' : S.me.role === 'админ' ? 'crown' : 'user', 15)}</span><span>${esc(S.me.name)}<small>${esc(S.me.role === 'модель' ? 'модель' : S.me.role === 'админ' ? 'админ' : 'отдел ' + S.me.dept)}</small></span>`;
@@ -181,12 +206,51 @@
   }
 
   /* ---------- новая заявка ---------- */
+  function setPicker() {
+    const f = S.form;
+    const inDept = S.sets.filter(x => x.dept === S.dept);
+    const lines = (D.LINES || ['База', 'Тематическое', 'Сезонное']).filter(l => inDept.some(x => x.line === l));
+    if (lines.indexOf(f.line) < 0) f.line = lines[0];
+    const subs = [...new Set(inDept.filter(x => x.line === f.line && x.sub).map(x => x.sub))];
+    const list = inDept.filter(x => x.line === f.line && (!f.sub || x.sub === f.sub));
+    const set = setById(f.set);
+    const loc = f.location || (set && set.location) || '';
+    const locs = set && set.location && LOCATIONS.indexOf(set.location) < 0 ? [set.location, ...LOCATIONS] : LOCATIONS;
+    return `<div class="lbl">Линейка</div><div class="chips">${lines.map(l => `<button class="chip ${f.line === l ? 'on' : ''}" data-line="${esc(l)}">${esc(l)}</button>`).join('')}</div>
+      ${subs.length ? `<div class="chips" style="margin-top:6px">${['', ...subs].map(x => `<button class="chip sm ${f.sub === x ? 'on' : ''}" data-sub="${esc(x)}">${esc(x || 'Все')}</button>`).join('')}</div>` : ''}
+      <div class="lbl">Сет</div>
+      <div class="codes">${list.map(x => `<div class="code ${f.set === x.id ? 'on' : ''}" data-set="${esc(x.id)}">
+          <span class="c">${esc(x.id)}</span>
+          <span class="t">${esc(x.title)}${x.sub ? ` <span class="lvl SFW">${esc(x.sub)}</span>` : ''}<small>${esc(x.look)}</small></span>
+          <button class="info" data-setinfo="${esc(x.id)}" title="Что входит в сет">?</button>
+        </div>`).join('') || '<div class="muted">В этой линейке пока нет сетов. Добавь их в лист «Сеты».</div>'}</div>
+      ${set ? `<div class="lbl">Локация</div><div class="chips">${locs.map(l => `<button class="chip ${loc === l ? 'on' : ''}" data-loc="${esc(l)}">${esc(l)}</button>`).join('')}</div>` : ''}`;
+  }
+
   function newForm() {
     const f = S.form;
+    const hasSets = S.sets.some(x => x.dept === S.dept);
+    const setMode = hasSets && f.mode === 'set';
+    if (setMode) {
+      const set = setById(f.set);
+      const ok = f.model && set && set.dept === S.dept;
+      return `<div class="box">
+        <div class="lbl">Модель</div>${modelChips(f.model, 'fmodel')}
+        <div class="lbl">Что заказываем</div><div class="chips">${[['set', 'Сет'], ['codes', 'Отдельные коды']].map(([k, t]) => `<button class="chip ${f.mode === k ? 'on' : ''}" data-mode="${k}">${t}</button>`).join('')}</div>
+        ${setPicker()}
+        <div class="lbl">Срок</div><input type="date" data-f="deadline" value="${esc(f.deadline)}" min="${today()}">
+        <div class="lbl">Бриф</div><textarea data-f="brief" placeholder="Что важно именно в этот раз">${esc(f.brief)}</textarea>
+        <div class="lbl">Референсы</div><input type="text" data-f="refs" value="${esc(f.refs)}" placeholder="Ссылки через пробел">
+      </div>
+      ${ok ? `<div class="sec">${I('eye', 14)} Так увидит модель</div>` + card({ id: 'новая', dept: S.dept, model: f.model, status: 'Новая', codes: set.id,
+        location: f.location || set.location, stages: {}, deadline: f.deadline, brief: f.brief, refs: f.refs, custom: false }, { model: true, editable: false, preview: true }) : ''}
+      <button class="btn" data-act="send" ${ok ? '' : 'disabled'}>Отправить сет${set ? ' ' + esc(set.id) : ''}</button>`;
+    }
     const items = S.catalog.filter(c => c.dept === S.dept);
     const sel = Object.keys(f.codes).filter(k => k.indexOf(S.dept + '-') === 0);
     return `<div class="box">
       <div class="lbl">Модель</div>${modelChips(f.model, 'fmodel')}
+      ${hasSets ? `<div class="lbl">Что заказываем</div><div class="chips">${[['set', 'Сет'], ['codes', 'Отдельные коды']].map(([k, t]) => `<button class="chip ${f.mode === k ? 'on' : ''}" data-mode="${k}">${t}</button>`).join('')}</div>` : ''}
       <div class="lbl">Что снять · ${esc(D.DEPTS[S.dept].label)}</div>
       <div class="codes">${items.map(c => {
         const q = f.codes[c.code];
@@ -268,17 +332,30 @@
   /* ---------- карточка заявки ---------- */
   function card(r, o) {
     const late = r.deadline && r.deadline < today() && r.status !== 'Загружено';
-    const codes = parseCodes(r.codes);
+    const set = setById(r.codes);
+    const codes = set ? [] : parseCodes(r.codes);
     let h = `<div class="card s-${STATUS[r.status] || 'new'} ${r.custom ? 'custom' : ''}">
       <div class="head"><div>
         <div>${r.custom ? `<span class="tag hot">${I('dollar', 13)} Кастом</span>` : ''}<span class="tag">${DI(r.dept, 13)} ${esc((D.DEPTS[r.dept] || {}).label || r.dept)}</span><span class="tag">${esc(r.id)}</span></div>
-        <div class="title">${o.staff ? esc(r.model) + ' · ' : ''}${r.custom ? esc(r.format || 'Кастом') : esc(codes.map(c => c.code + (c.qty > 1 ? '×' + c.qty : '')).join(', '))}</div>
+        <div class="title">${o.staff ? esc(r.model) + ' · ' : ''}${r.custom ? esc(r.format || 'Кастом') : set ? `${esc(set.id)} · ${esc(set.title)}` : esc(codes.map(c => c.code + (c.qty > 1 ? '×' + c.qty : '')).join(', '))}</div>
         <div class="meta">${r.deadline ? `Срок: <span class="due ${late ? 'late' : ''}">${fmtDay(r.deadline)}${late ? ' · просрочено' : ''}</span>` : 'Без срока'}</div>
       </div><span class="pill s-${STATUS[r.status] || 'new'}">${esc(r.status)}</span></div>`;
 
     if (r.custom) {
       h += `<div class="custombox"><b>Для ${esc(r.fan || 'фана')}</b> · ${esc(r.format)}${r.level ? ' · ' + esc(r.level) : ''}
         ${o.staff && r.price ? `<div class="price">Сумма: $${esc(r.price)}</div>` : ''}</div>`;
+    }
+    if (set) {
+      const st = r.stages || {};
+      const els = elementsFor(set.id);
+      const done = els.filter(e => st[e.stage] === 'Загружено').length;
+      h += `<div class="setmeta">${I('user', 14)} ${esc(set.look)}<br>${I('grid', 14)} ${esc(r.location || set.location)} · ${esc(set.props)}</div>
+        <div class="stages"><div class="stagehead"><span>Ступени</span><span>${done}/${els.length} загружено</span></div>
+        ${els.map((e, n) => { const ss = st[e.stage] || 'Новая'; return `<button class="stage s-${STATUS[ss]}" data-stage="${esc(e.stage)}" data-sid="${esc(set.id)}" data-id="${esc(r.id)}" data-ed="${o.editable ? 1 : ''}">
+          <span class="num">${n + 1}</span>
+          <span class="sname">${esc(e.stage)}${e.stage === 'Даунсейл' ? ' <small class="br">ветка</small>' : ''}<small>${I(FMT_ICON(e.format), 12)} ${esc(e.format)} · ${esc(e.volume)}</small></span>
+          <span class="lvl ${esc(e.level)}">${esc(e.level)}</span>
+          <span class="pill s-${STATUS[ss]}">${esc(ss)}</span></button>`; }).join('') || '<div class="muted">У сета нет элементов. Заполни лист «Элементы».</div>'}</div>`;
     }
     if (o.model) {
       codes.forEach(c => {
@@ -293,13 +370,38 @@
     if (r.brief) h += `<div class="brief">${esc(r.brief)}</div>`;
     if (r.refs) h += `<div class="refs" style="margin-top:8px"><span class="muted">Референсы:</span><br>${links(r.refs)}</div>`;
 
-    if (o.model && !o.preview) {
+    if (o.model && !o.preview && !set) {
       h += `<div class="sbtns">${MODEL_STEPS.map(s => `<button ${o.editable ? `data-st="${esc(s)}" data-id="${esc(r.id)}"` : 'disabled'} class="${r.status === s ? 'on' : ''}">${I({ 'В работе': 'camera', 'Снято': 'check', 'Загружено': 'upload' }[s], 16)}<span>${s}</span></button>`).join('')}</div>`;
     } else if (o.staff) {
       h += `<div class="toolbar" style="margin:10px 0 0"><span class="muted">Статус</span>
         <select data-setst="${esc(r.id)}">${Object.keys(STATUS).map(s => `<option ${s === r.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>`;
     }
     return h + '</div>';
+  }
+
+  function stageModal(setId, stage, reqId, editable) {
+    const set = setById(setId);
+    const e = elementsFor(setId).find(x => x.stage === stage);
+    if (!set || !e) return '<p class="muted">Ступень не найдена</p>';
+    const r = S.requests.find(x => x.id === reqId);
+    const cur = (r && r.stages && r.stages[stage]) || 'Новая';
+    return `<div class="mhead"><span class="tag">${DI(set.dept, 13)} ${esc(set.id)}</span><span class="lvl ${esc(e.level)}">${esc(e.level)}</span></div>
+      <h2>${esc(stage)} · ${esc(set.title)}</h2>
+      <dl class="howdl"><dt>Формат</dt><dd>${esc(e.format)}</dd><dt>Объём</dt><dd>${esc(e.volume)}</dd>
+      <dt>Что снять</dt><dd>${esc(e.desc)}</dd><dt>Свет</dt><dd>${esc(e.light)}</dd><dt>Не делать</dt><dd>${esc(e.avoid)}</dd>
+      <dt>Образ</dt><dd>${esc(set.look)}</dd><dt>Локация</dt><dd>${esc((r && r.location) || set.location)}</dd><dt>Реквизит</dt><dd>${esc(set.props)}</dd></dl>
+      <div class="lbl">Референсы</div>${refsBlock(set.refs) + refsBlock(r && r.refs) || '<div class="muted">Пока нет. Добавь ссылки в лист «Сеты», столбец «Референсы».</div>'}
+      ${editable ? `<div class="sbtns">${MODEL_STEPS.map(s => `<button data-sst="${esc(s)}" data-id="${esc(reqId)}" data-stage="${esc(stage)}" class="${cur === s ? 'on' : ''}">${I({ 'В работе': 'camera', 'Снято': 'check', 'Загружено': 'upload' }[s], 16)}<span>${s}</span></button>`).join('')}</div>` : ''}`;
+  }
+  function setInfo(setId) {
+    const set = setById(setId);
+    if (!set) return '';
+    return `<div class="mhead"><span class="tag">${DI(set.dept, 13)} ${esc(set.line)}${set.sub ? ' · ' + esc(set.sub) : ''}</span></div>
+      <h2>${esc(set.id)} · ${esc(set.title)}</h2>
+      <dl class="howdl"><dt>Образ</dt><dd>${esc(set.look)}</dd><dt>Локация</dt><dd>${esc(set.location)}</dd><dt>Реквизит</dt><dd>${esc(set.props)}</dd></dl>
+      <div class="lbl">Ступени</div>
+      ${elementsFor(set.id).map((e, n) => `<div class="setrow"><div class="muted">${n + 1}. ${esc(e.stage)} · ${esc(e.format)} · ${esc(e.volume)} <span class="lvl ${esc(e.level)}">${esc(e.level)}</span></div><div>${esc(e.desc)}</div></div>`).join('')}
+      ${set.refs ? '<div class="lbl">Референсы</div>' + refsBlock(set.refs) : ''}`;
   }
 
   /* ---------- гайд: свет, телефон, правила ---------- */
@@ -335,6 +437,13 @@
     if (!b) return;
     const d = b.dataset;
     if (d.link) { e.preventDefault(); tg && tg.openLink ? tg.openLink(d.link) : window.open(d.link, '_blank'); return; }
+    if (d.setinfo) { e.stopPropagation(); openModal(setInfo(d.setinfo)); return; }
+    if (d.stage && d.sid) { openModal(stageModal(d.sid, d.stage, d.id, !!d.ed)); return; }
+    if (d.mode) { S.form.mode = d.mode; render(); return; }
+    if (d.line) { S.form.line = d.line; S.form.sub = ''; render(); return; }
+    if (d.sub !== undefined) { S.form.sub = d.sub; render(); return; }
+    if (d.set) { S.form.set = S.form.set === d.set ? '' : d.set; S.form.location = ''; render(); return; }
+    if (d.loc) { S.form.location = d.loc; render(); return; }
     if (d.howto) { e.stopPropagation(); openModal(howTo(d.howto)); return; }
     if (d.mtab) { S.mtab = d.mtab; render(); window.scrollTo(0, 0); return; }
     if (d.gsub) { S.gsub = d.gsub; render(); return; }
@@ -417,11 +526,16 @@
     btn.disabled = true;
     try {
       let r;
-      if (kind === 'create') {
+      if (kind === 'create' && S.form.mode === 'set' && S.sets.some(x => x.dept === S.dept)) {
+        const f = S.form;
+        const set = setById(f.set);
+        r = await call('create', { dept: S.dept, model: f.model, set: f.set, location: f.location || set.location, deadline: f.deadline, brief: f.brief, refs: f.refs });
+        Object.assign(S.form, { set: '', location: '', brief: '', refs: '', deadline: plusDays(2) });
+      } else if (kind === 'create') {
         const f = S.form;
         const codes = Object.keys(f.codes).filter(k => k.indexOf(S.dept + '-') === 0).map(k => ({ code: k, qty: f.codes[k] }));
         r = await call('create', { dept: S.dept, model: f.model, codes, deadline: f.deadline, brief: f.brief, refs: f.refs });
-        S.form = { model: f.model, codes: {}, deadline: plusDays(2), brief: '', refs: '' };
+        Object.assign(S.form, { codes: {}, deadline: plusDays(2), brief: '', refs: '' });
       } else {
         const c = S.custom;
         r = await call('custom', Object.assign({ dept: S.dept }, c));
@@ -434,7 +548,7 @@
 
   /* ---------- демо-режим ---------- */
   const Demo = {
-    key: 'cs-demo-v1',
+    key: 'cs-demo-v2',
     role: qs.get('as') || 'admin',
     people: {
       admin: { id: '1', name: 'Sally', role: 'админ', dept: '', model: '' },
@@ -451,6 +565,7 @@
         { id: 'R-0002', created: now, dept: 'DM', model: 'Вена', codes: '', deadline: plusDays(2), brief: 'Видео 3 мин: красное платье, обращение по имени «Джон», в конце воздушный поцелуй.', refs: '', custom: true, fan: '@john_77', format: 'Видео', level: 'Teasing', price: '150', status: 'В работе', updated: now },
         { id: 'R-0003', created: now, dept: 'RD', model: 'Вена', codes: 'RD-01×1, RD-03×1', deadline: plusDays(3), brief: 'Верификация для r/example, ник на листке: vena_rd', refs: '', custom: false, status: 'Новая', updated: now },
         { id: 'R-0004', created: now, dept: 'IG', model: 'Милан', codes: 'IG-01×2, IG-02×1', deadline: plusDays(-1), brief: 'Тренд со звуком из заявки, ссылка ниже', refs: 'https://instagram.com/reel/example', custom: false, status: 'Снято', updated: now },
+        { id: 'R-0006', created: now, dept: 'DM', model: 'Вена', codes: 'DM-T03', location: 'Спальня', stages: { 'Дразнилка': 'Загружено', 'Трипвайер 1': 'Снято', 'Трипвайер 2': 'В работе' }, deadline: plusDays(2), brief: 'Белый халат на голое тело, очки. Скрипт для JOI-части пришлём отдельно.', refs: '', custom: false, status: 'В работе', updated: now },
         { id: 'R-0005', created: now, dept: 'OF', model: 'Милан', codes: 'OF-01×1, OF-03×1', deadline: plusDays(4), brief: '', refs: '', custom: false, status: 'Загружено', updated: now },
       ];
     },
@@ -461,7 +576,7 @@
       const staff = me.role !== 'модель';
       let rows = this.db();
       const strip = a => a.map(r => { const x = Object.assign({}, r); delete x.price; return x; });
-      if (action === 'me') return { me, models: staff ? [{ name: 'Вена', hasTelegram: true }, { name: 'Милан', hasTelegram: true }] : [], catalog: D.CATALOG };
+      if (action === 'me') return { me, models: staff ? [{ name: 'Вена', hasTelegram: true }, { name: 'Милан', hasTelegram: true }] : [], catalog: D.CATALOG, sets: D.SETS, elements: D.ELEMENTS };
       if (action === 'list') {
         if (!staff || p.model) return { requests: strip(rows.filter(r => r.model === (staff ? p.model : me.model) && r.status !== 'Отменена')) };
         const dept = me.role === 'отдел' ? me.dept : p.dept;
@@ -474,7 +589,7 @@
         if (custom && !String(p.brief || '').trim()) throw new Error('Опиши кастом в брифе');
         rows.push({
           id, created: now, dept: me.role === 'отдел' ? me.dept : p.dept, model: p.model,
-          codes: custom ? '' : p.codes.map(c => c.code + '×' + c.qty).join(', '), deadline: p.deadline, brief: p.brief, refs: p.refs,
+          codes: custom ? '' : p.set ? p.set : p.codes.map(c => c.code + '×' + c.qty).join(', '), stages: {}, location: p.location || '', deadline: p.deadline, brief: p.brief, refs: p.refs,
           custom, fan: p.fan || '', format: p.format || '', level: p.level || '', price: p.price || '', status: 'Новая', updated: now,
         });
         this.save(rows);
@@ -483,9 +598,16 @@
       if (action === 'status') {
         const r = rows.find(x => x.id === p.id);
         if (!staff && MODEL_STEPS.indexOf(p.status) < 0) throw new Error('Этот статус ставит менеджер');
-        r.status = p.status; r.updated = new Date().toISOString().slice(0, 16).replace('T', ' ');
+        r.updated = new Date().toISOString().slice(0, 16).replace('T', ' ');
+        if (p.stage) {
+          r.stages = Object.assign({}, r.stages, { [p.stage]: p.status });
+          const order = ['Новая', 'В работе', 'Снято', 'Загружено'];
+          const vals = elementsFor(r.codes).map(e => order.indexOf(r.stages[e.stage] || 'Новая'));
+          const min = Math.min(...vals);
+          r.status = min === 0 && vals.some(v => v > 0) ? 'В работе' : order[min];
+        } else r.status = p.status;
         this.save(rows);
-        return { request: { id: r.id, status: r.status } };
+        return { request: { id: r.id, status: r.status, stages: r.stages } };
       }
       throw new Error('Неизвестное действие');
     },

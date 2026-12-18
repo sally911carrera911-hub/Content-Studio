@@ -12,13 +12,19 @@ const SHEETS = {
   requests: 'Заявки',
   people: 'Люди',
   catalog: 'Каталог',
+  sets: 'Сеты',
+  elements: 'Элементы',
 };
 
 const REQ_HEAD = ['ID', 'Создана', 'Отдел', 'Модель', 'Коды', 'Срок', 'Бриф', 'Референсы',
-  'Кастом', 'Ник фана', 'Формат', 'Уровень', 'Сумма', 'Статус', 'Обновлена', 'Автор', 'Уведомлено'];
+  'Кастом', 'Ник фана', 'Формат', 'Уровень', 'Сумма', 'Статус', 'Обновлена', 'Автор', 'Уведомлено', 'Ступени', 'Локация'];
 const PEOPLE_HEAD = ['Telegram ID', 'Имя', 'Роль', 'Отдел', 'Модель'];
 const CATALOG_HEAD = ['Код', 'Отдел', 'Название', 'Уровень', 'Что снять', 'Количество', 'Как снять', 'Избегать', 'Свет', 'Референсы'];
 
+const SETS_HEAD = ['ID сета', 'Отдел', 'Линейка', 'Подгруппа', 'Название', 'Образ', 'Локация', 'Реквизит', 'Референсы', 'Основа'];
+const ELEMENTS_HEAD = ['ID сета', 'Ступень', 'Формат', 'Объём', 'Уровень', 'Описание', 'Свет/ракурс', 'Не делать'];
+const STAGES = ['Дразнилка', 'Трипвайер 1', 'Трипвайер 2', 'Основной', 'Апсейл', 'Даунсейл'];
+const LINES = ['База', 'Тематическое', 'Сезонное'];
 const DEPTS = ['DM', 'OF', 'VIP', 'RD', 'TH', 'IG', 'TT'];
 const ROLES = ['админ', 'отдел', 'модель'];
 const STATUSES = ['Новая', 'В работе', 'Снято', 'Загружено', 'Отменена'];
@@ -48,6 +54,20 @@ function setupSheets() {
     const rows = SEED_CATALOG.map(c => [c.code, c.dept, c.title, c.level, c.what, c.qty, c.how, c.avoid, c.light, c.refs || '']);
     cat.getRange(2, 1, rows.length, CATALOG_HEAD.length).setValues(rows);
   }
+  const sets = ensureSheet_(ss, SHEETS.sets, SETS_HEAD);
+  const els = ensureSheet_(ss, SHEETS.elements, ELEMENTS_HEAD);
+  if (sets.getLastRow() < 2) {
+    const rows = SEED_SETS.map(x => [x.id, x.dept, x.line, x.sub, x.title, x.look, x.location, x.props, x.refs, x.base]);
+    sets.getRange(2, 1, rows.length, SETS_HEAD.length).setValues(rows);
+  }
+  if (els.getLastRow() < 2) {
+    const rows = SEED_ELEMENTS.map(x => [x.set, x.stage, x.format, x.volume, x.level, x.desc, x.light, x.avoid]);
+    els.getRange(2, 1, rows.length, ELEMENTS_HEAD.length).setValues(rows);
+  }
+  // в старой таблице дописываем новые столбцы заголовка
+  [[req, REQ_HEAD], [cat, CATALOG_HEAD]].forEach(([sh, head]) => {
+    if (sh.getLastColumn() < head.length) sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
+  });
   if (people.getLastRow() < 2) {
     people.getRange(2, 1, 2, PEOPLE_HEAD.length).setValues([
       ['', 'Вена', 'модель', '', 'Вена'],
@@ -67,6 +87,10 @@ function setupSheets() {
   req.getRange('F2:F').setNumberFormat('dd.MM.yyyy');
   cat.getRange('B2:B').setDataValidation(list(DEPTS));
   cat.getRange('D2:D').setDataValidation(list(LEVELS));
+  sets.getRange('B2:B').setDataValidation(list(DEPTS));
+  sets.getRange('C2:C').setDataValidation(list(LINES));
+  els.getRange('B2:B').setDataValidation(list(STAGES));
+  els.getRange('E2:E').setDataValidation(list(LEVELS));
   cat.getRange('I2:I').setDataValidation(list(['win', 'ring', 'two', 'street', 'none']));
   refreshModelDropdown_();
 
@@ -161,6 +185,8 @@ function handleApi_(b) {
         me: { id: me.id, name: me.name || tgUser.first_name, role: me.role, dept: me.dept, model: me.model },
         models: staff ? models_() : [],
         catalog: readCatalog_(),
+        sets: readSets_(),
+        elements: readElements_(),
       };
 
     case 'list': {
@@ -183,7 +209,7 @@ function handleApi_(b) {
       return { request: createRequest_(me, b) };
 
     case 'status':
-      return { request: setStatus_(me, b.id, b.status) };
+      return { request: setStatus_(me, b.id, b.status, b.stage) };
 
     default:
       throw new Error('Неизвестное действие');
@@ -195,7 +221,9 @@ function createRequest_(me, b) {
   if (DEPTS.indexOf(dept) < 0) throw new Error('Выбери отдел');
   if (!models_().some(m => m.name === b.model)) throw new Error('Выбери модель');
   const custom = b.action === 'custom';
-  const codes = custom ? '' : (b.codes || [])
+  const set = !custom && b.set ? readSets_().find(x => x.id === b.set && x.dept === dept) : null;
+  if (!custom && b.set && !set) throw new Error('Сет не найден в листе «Сеты»');
+  const codes = custom ? '' : set ? set.id : (b.codes || [])
     .filter(c => c && c.code && String(c.code).indexOf(dept + '-') === 0)
     .map(c => c.code + '×' + Math.max(1, Math.min(99, parseInt(c.qty, 10) || 1))).join(', ');
   if (!custom && !codes) throw new Error('Выбери хотя бы один код своего отдела');
@@ -216,6 +244,7 @@ function createRequest_(me, b) {
       format: custom ? clip_(b.format, 30) : '', level: custom ? clip_(b.level, 30) : '',
       price: custom ? clip_(b.price, 30) : '', status: 'Новая', updated: now,
       author: me.name + ' (' + me.id + ')', notified: 'да',
+      stages: set ? '{}' : '', location: set ? clip_(b.location || set.location, 60) : '',
     };
     sh.appendRow(toRow_(req));
   } finally {
@@ -225,7 +254,7 @@ function createRequest_(me, b) {
   return { id: req.id };
 }
 
-function setStatus_(me, id, status) {
+function setStatus_(me, id, status, stage) {
   if (STATUSES.indexOf(status) < 0) throw new Error('Нет такого статуса');
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -242,15 +271,73 @@ function setStatus_(me, id, status) {
     } else if (me.role === 'отдел' && r.dept !== me.dept) {
       throw new Error('Заявка другого отдела');
     }
-    r.status = status;
     r.updated = new Date();
-    sh.getRange(i + 1, 14, 1, 2).setValues([[status, r.updated]]);
+    if (stage) {
+      // статус одной ступени сета; общий статус считается по самой отстающей ступени
+      if (STAGES.indexOf(stage) < 0) throw new Error('Нет такой ступени');
+      const st = parseStages_(r.stages);
+      st[stage] = status;
+      r.stages = JSON.stringify(st);
+      r.stage = stage;
+      r.stageStatus = status;
+      r.status = overallStatus_(st, elementsFor_(r.codes).map(e => e.stage));
+      sh.getRange(i + 1, 18).setValue(r.stages);
+    } else {
+      r.status = status;
+    }
+    sh.getRange(i + 1, 14, 1, 2).setValues([[r.status, r.updated]]);
   } finally {
     lock.releaseLock();
   }
   if (me.role === 'модель') notifyDept_(r, me);
   else notifyModel_(r, true);
-  return { id: r.id, status: r.status };
+  return { id: r.id, status: r.status, stages: parseStages_(r.stages) };
+}
+
+function parseStages_(s) { try { return JSON.parse(s || '{}') || {}; } catch (e) { return {}; } }
+
+function overallStatus_(st, stages) {
+  const order = ['Новая', 'В работе', 'Снято', 'Загружено'];
+  const vals = stages.map(x => order.indexOf(st[x] || 'Новая'));
+  if (!vals.length) return 'Новая';
+  const min = Math.min.apply(null, vals);
+  if (min === 0 && vals.some(v => v > 0)) return 'В работе';
+  return order[min];
+}
+
+/* ---------------- Сеты ---------------- */
+
+function setLine_(r) {
+  const set = readSets_().find(x => x.id === String(r.codes).trim());
+  return set ? ' · ' + esc_(set.title) + (r.location || set.location ? ', ' + esc_(r.location || set.location) : '') : '';
+}
+
+function readSets_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.sets);
+  if (!sh || sh.getLastRow() < 2) return SEED_SETS;
+  return sh.getDataRange().getValues().slice(1).filter(r => r[0]).map(r => ({
+    id: String(r[0]).trim(), dept: String(r[1]).trim(), line: String(r[2]).trim(), sub: String(r[3]).trim(),
+    title: String(r[4]), look: String(r[5]), location: String(r[6]), props: String(r[7]), refs: String(r[8] || ''),
+    base: String(r[9] || '').trim(),
+  }));
+}
+
+function readElements_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.elements);
+  if (!sh || sh.getLastRow() < 2) return SEED_ELEMENTS;
+  return sh.getDataRange().getValues().slice(1).filter(r => r[0] && r[1]).map(r => ({
+    set: String(r[0]).trim(), stage: String(r[1]).trim(), format: String(r[2]), volume: String(r[3]),
+    level: String(r[4]), desc: String(r[5]), light: String(r[6]), avoid: String(r[7]),
+  }));
+}
+
+/** Свои элементы сета, а если их нет — элементы базового сета (колонка «Основа»). */
+function elementsFor_(setId) {
+  const all = readElements_();
+  const own = all.filter(e => e.set === setId);
+  if (own.length) return own;
+  const set = readSets_().find(x => x.id === setId);
+  return set && set.base ? all.filter(e => e.set === set.base) : [];
 }
 
 /* ---------------- Уведомления ---------------- */
@@ -264,7 +351,7 @@ function notifyModel_(r, statusOnly) {
     text = 'Заявка ' + r.id + ': статус «' + r.status + '»';
   } else {
     text = (r.custom ? '🔥 <b>Кастом</b> ' : '📸 <b>Новая заявка</b> ') + r.id + ' от ' + r.dept +
-      (r.codes ? '\n' + esc_(r.codes) : '') +
+      (r.codes ? '\n' + esc_(r.codes) + setLine_(r) : '') +
       (r.custom && r.format ? '\nФормат: ' + esc_(r.format) + (r.level ? ', ' + esc_(r.level) : '') : '') +
       (r.deadline ? '\nСрок: ' + fmtDate_(r.deadline, 'dd.MM') : '') +
       (r.brief ? '\n\n' + esc_(clip_(r.brief, 300)) : '');
@@ -279,7 +366,7 @@ function notifyDept_(r, by) {
   if (authorId) ids.push(authorId);
   const uniq = ids.filter((x, i) => ids.indexOf(x) === i && x !== by.id);
   const text = (r.status === 'Загружено' ? '✅ ' : '🔄 ') + esc_(r.model) + ': заявка ' + r.id +
-    ' → «' + r.status + '»' + (r.codes ? '\n' + esc_(r.codes) : '') + (r.custom ? '\nКастом для ' + esc_(r.fan || 'фана') : '');
+    (r.stage ? ', ступень «' + esc_(r.stage) + '» → «' + r.stageStatus + '». Весь сет: «' + r.status + '»' : ' → «' + r.status + '»') + (r.codes ? '\n' + esc_(r.codes) : '') + (r.custom ? '\nКастом для ' + esc_(r.fan || 'фана') : '');
   uniq.forEach(id => send_(id, text));
 }
 
@@ -294,6 +381,7 @@ function notifyPending() {
     for (let i = 1; i < data.length; i++) {
       const row = data[i];
       if (!row[3] || row[16]) continue; // нет модели или уже уведомлено
+      while (row.length < REQ_HEAD.length) row.push('');
       if (!row[0]) { row[0] = nextId_(sh, data); data[i][0] = row[0]; }
       if (!row[1]) row[1] = new Date();
       if (!row[13]) row[13] = 'Новая';
@@ -317,6 +405,7 @@ function readRequests_() {
     r.updated = fmtDate_(r.updated, 'yyyy-MM-dd HH:mm');
     r.deadline = fmtDate_(r.deadline, 'yyyy-MM-dd');
     r.custom = r.custom === 'да';
+    r.stages = parseStages_(r.stages);
     delete r.author; delete r.notified;
     return r;
   });
@@ -324,7 +413,7 @@ function readRequests_() {
 
 function fromRow_(row) {
   const k = ['id', 'created', 'dept', 'model', 'codes', 'deadline', 'brief', 'refs', 'custom', 'fan',
-    'format', 'level', 'price', 'status', 'updated', 'author', 'notified'];
+    'format', 'level', 'price', 'status', 'updated', 'author', 'notified', 'stages', 'location'];
   const o = {};
   k.forEach((key, i) => { o[key] = row[i] instanceof Date ? row[i] : (row[i] === undefined ? '' : String(row[i])); });
   if (!o.status) o.status = 'Новая';
@@ -333,7 +422,7 @@ function fromRow_(row) {
 
 function toRow_(r) {
   return [r.id, r.created, r.dept, r.model, r.codes, r.deadline, r.brief, r.refs, r.custom, r.fan,
-    r.format, r.level, r.price, r.status, r.updated, r.author, r.notified];
+    r.format, r.level, r.price, r.status, r.updated, r.author, r.notified, r.stages || '', r.location || ''];
 }
 
 function readCatalog_() {
