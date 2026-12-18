@@ -19,7 +19,7 @@
 
   const S = {
     me: null, models: [], catalog: D.CATALOG,
-    tab: 'new', dept: null,
+    tab: 'new', dept: null, mtab: 'tasks', gsub: 'light', os: 'ios',
     form: { model: '', codes: {}, deadline: plusDays(2), brief: '', refs: '' },
     custom: { model: '', fan: '', format: 'Видео', level: 'Teasing', price: '', deadline: plusDays(2), brief: '', refs: '' },
     filter: { model: '', status: 'active' },
@@ -105,10 +105,16 @@
   }
 
   function render() {
-    if (S.me.role === 'модель') { $app.innerHTML = modelView(S.requests, true); return; }
-    const tabs = [['new', 'Заявка'], ['custom', 'Кастом'], ['list', 'Заявки'], ['preview', 'Кабинет модели']];
+    if (S.me.role === 'модель') {
+      const mt = [['tasks', 'Задачи'], ['light', 'Свет'], ['phone', 'Телефон'], ['rules', 'Правила']];
+      $app.innerHTML = `<div class="tabs">${mt.map(([k, t]) => `<button data-mtab="${k}" class="${S.mtab === k ? 'on' : ''}">${t}</button>`).join('')}</div>` +
+        (S.mtab === 'tasks' ? modelView(S.requests, true) : guideView(S.mtab));
+      return;
+    }
+    const tabs = [['new', 'Заявка'], ['custom', 'Кастом'], ['list', 'Заявки'], ['preview', 'Кабинет'], ['guide', 'Гайд']];
     let h = `<div class="tabs">${tabs.map(([k, t]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-    if (S.tab !== 'preview') h += deptPicker();
+    if (S.tab !== 'preview' && S.tab !== 'guide') h += deptPicker();
+    if (S.tab === 'guide') h += `<div class="chips" style="margin-bottom:12px">${[['light', 'Свет'], ['phone', 'Телефон'], ['rules', 'Правила']].map(([k, t]) => `<button class="chip ${S.gsub === k ? 'on' : ''}" data-gsub="${k}">${t}</button>`).join('')}</div>` + guideView(S.gsub);
     if (S.tab === 'new') h += newForm();
     if (S.tab === 'custom') h += customForm();
     if (S.tab === 'list') h += listView();
@@ -238,7 +244,7 @@
         h += `<div class="task"><div class="name"><b>${esc(k.code)}</b> ${esc(k.title)} <span class="lvl ${esc(k.level)}">${esc(k.level)}</span>${c.qty > 1 ? ' × ' + c.qty : ''}</div>
           <dl><dt>Что снять</dt><dd>${esc(k.what)}</dd><dt>Сколько</dt><dd>${esc(k.qty)}</dd>
           <dt>Как</dt><dd>${esc(k.how)}</dd><dt>Избегать</dt><dd>${esc(k.avoid)}</dd></dl>
-          ${L ? `<details class="light"><summary>💡 Свет: ${esc(L.name)}</summary><ol>${L.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><div class="muted">Нельзя: ${esc(L.no)}</div></details>`
+          ${L ? `<details class="light"><summary>💡 Свет: ${esc(L.name)}</summary><ol>${L.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><div class="muted">Нельзя: ${esc(L.no)}</div>${o.editable ? `<button class="linkbtn" data-golight="${esc(k.light)}">Открыть схему →</button>` : ''}</details>`
             : k.light === 'none' ? '<div class="muted" style="margin-top:6px">🎙 Звук: тихая комната, телефон в 15–20 см ото рта.</div>' : ''}
         </div>`;
       });
@@ -255,12 +261,49 @@
     return h + '</div>';
   }
 
+  /* ---------- гайд: свет, телефон, правила ---------- */
+  function guideView(sub) {
+    const G = window.GUIDE;
+    if (!G) return '<div class="empty">Гайд не загрузился</div>';
+    const li = a => a.map(x => `<li>${esc(x)}</li>`).join('');
+    if (sub === 'light') {
+      return G.SC.map(sc => `<div class="box sch" id="light-${sc.id}">${G.svg(sc)}
+        <h3>${esc(sc.name)}</h3><div class="muted">Для чего: ${esc(sc.for)}</div>
+        <ol class="steps">${li(sc.steps)}</ol><div class="nobox"><b>Не делать:</b> ${esc(sc.no)}</div></div>`).join('');
+    }
+    if (sub === 'phone') {
+      const rows = S.os === 'ios' ? G.IOS : G.AND;
+      return `<div class="box"><div class="chips">${[['ios', 'iPhone'], ['and', 'Android']].map(([k, t]) => `<button class="chip ${S.os === k ? 'on' : ''}" data-os="${k}">${t}</button>`).join('')}</div>
+        <div class="set">${rows.map(r => `<div class="setrow"><div class="muted">${esc(r[0])}</div><b>${esc(r[1])}</b><div class="why">${esc(r[2])}</div></div>`).join('')}</div></div>
+        <div class="box"><h3>🎙 Звук</h3><ul class="steps">${li(G.SND)}</ul></div>
+        <div class="box"><h3>📐 Форматы</h3><div class="set">${G.FMT.map(r => `<div class="setrow"><div class="muted">${esc(r[0])}</div><b>${esc(r[1])}</b><div class="why">${esc(r[2])}</div></div>`).join('')}</div></div>`;
+    }
+    let ticks = {};
+    try { ticks = JSON.parse(localStorage.getItem('cs-pre') || '{}'); } catch (e) { /* пусто */ }
+    return `<div class="box"><h3>✅ Перед съёмкой</h3>${G.PRE.map((x, i) => `<label class="tick"><input type="checkbox" data-pre="${i}" ${ticks[i] ? 'checked' : ''}> ${esc(x)}</label>`).join('')}
+        <button class="linkbtn" data-preclear="1">Сбросить галочки</button></div>
+      <div class="box"><h3>🎬 Во время съёмки</h3><ul class="steps">${li(G.DUR)}</ul></div>
+      <div class="box"><h3>📤 После съёмки</h3><ul class="steps">${li(G.AFT)}</ul></div>
+      <div class="box"><h3>⛔ Никогда в кадре</h3><ul class="steps">${li(G.NEV)}</ul></div>
+      <div class="box"><h3>Как не надо → как надо</h3>${G.PAIRS.map(p => `<div class="pair"><div class="bad">✗ ${esc(p[0])}</div><div class="good">✓ ${esc(p[1])}</div></div>`).join('')}</div>`;
+  }
+
   /* ---------- события ---------- */
   $app.addEventListener('click', async e => {
     const b = e.target.closest('button, .code, a[data-link]');
     if (!b) return;
     const d = b.dataset;
     if (d.link) { e.preventDefault(); tg && tg.openLink ? tg.openLink(d.link) : window.open(d.link, '_blank'); return; }
+    if (d.mtab) { S.mtab = d.mtab; render(); window.scrollTo(0, 0); return; }
+    if (d.gsub) { S.gsub = d.gsub; render(); return; }
+    if (d.os) { S.os = d.os; render(); return; }
+    if (d.preclear) { localStorage.removeItem('cs-pre'); render(); return; }
+    if (d.golight) {
+      S.mtab = 'light'; render();
+      const el = document.getElementById('light-' + d.golight);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
     if (d.tab) { S.tab = d.tab; render(); if (d.tab === 'list' || d.tab === 'preview') load(); return; }
     if (d.dept) { S.dept = d.dept; render(); if (S.tab === 'list') load(); return; }
     if (d.fmodel !== undefined) { S.form.model = d.fmodel; render(); return; }
@@ -301,6 +344,13 @@
 
   $app.addEventListener('change', async e => {
     const t = e.target;
+    if (t.dataset.pre !== undefined) {
+      let ticks = {};
+      try { ticks = JSON.parse(localStorage.getItem('cs-pre') || '{}'); } catch (err) { /* пусто */ }
+      ticks[t.dataset.pre] = t.checked;
+      localStorage.setItem('cs-pre', JSON.stringify(ticks));
+      return;
+    }
     if (t.dataset.filter) { S.filter[t.dataset.filter] = t.value; render(); return; }
     if (t.dataset.setst) {
       try {
