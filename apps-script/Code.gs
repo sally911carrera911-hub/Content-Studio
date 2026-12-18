@@ -514,7 +514,9 @@ function openButton_() {
 
 /** Адрес мини-аппа с адресом API в параметре: так в коде на GitHub ничего настраивать не нужно. */
 function appUrl_() {
-  return prop_('WEBAPP_URL') + (prop_('WEBAPP_URL').indexOf('?') < 0 ? '?' : '&') + 'api=' + encodeURIComponent(prop_('API_URL'));
+  // v= меняется при каждом подключении/отправке: Telegram не держит старую версию сайта в кэше
+  return prop_('WEBAPP_URL') + (prop_('WEBAPP_URL').indexOf('?') < 0 ? '?' : '&') + 'api=' + encodeURIComponent(prop_('API_URL')) +
+    '&v=' + Math.floor(Date.now() / 60000);
 }
 
 /* ---------------- Утилиты ---------------- */
