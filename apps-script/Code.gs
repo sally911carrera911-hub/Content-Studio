@@ -1,0 +1,451 @@
+/**
+ * Content Studio: бот + API для мини-аппа.
+ * Работает внутри Google Таблицы (Расширения → Apps Script).
+ *
+ * Свойства скрипта (Настройки проекта → Свойства скрипта):
+ *   BOT_TOKEN  — токен бота из BotFather (никому не показывать, в GitHub не класть)
+ *   WEBAPP_URL — адрес мини-аппа на GitHub Pages, например https://name.github.io/Content-Studio/
+ *   API_URL    — адрес веб-приложения этого скрипта (…/exec), появляется после «Развернуть»
+ */
+
+const SHEETS = {
+  requests: 'Заявки',
+  people: 'Люди',
+  catalog: 'Каталог',
+};
+
+const REQ_HEAD = ['ID', 'Создана', 'Отдел', 'Модель', 'Коды', 'Срок', 'Бриф', 'Референсы',
+  'Кастом', 'Ник фана', 'Формат', 'Уровень', 'Сумма', 'Статус', 'Обновлена', 'Автор', 'Уведомлено'];
+const PEOPLE_HEAD = ['Telegram ID', 'Имя', 'Роль', 'Отдел', 'Модель'];
+const CATALOG_HEAD = ['Код', 'Отдел', 'Название', 'Уровень', 'Что снять', 'Количество', 'Как снять', 'Избегать', 'Свет'];
+
+const DEPTS = ['DM', 'OF', 'VIP', 'RD', 'TH', 'IG', 'TT'];
+const ROLES = ['админ', 'отдел', 'модель'];
+const STATUSES = ['Новая', 'В работе', 'Снято', 'Загружено', 'Отменена'];
+const MODEL_STATUSES = ['В работе', 'Снято', 'Загружено'];
+const FORMATS = ['Фото', 'Видео', 'Голосовое', 'Фото + видео'];
+const LEVELS = ['SFW', 'Teasing', 'Explicit'];
+
+/* ---------------- Меню в таблице ---------------- */
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Контент-бот')
+    .addItem('1. Подготовить таблицу', 'setupSheets')
+    .addItem('2. Подключить бота', 'connectBot')
+    .addSeparator()
+    .addItem('Разослать уведомления по новым строкам', 'notifyPending')
+    .addItem('Проверить подключение', 'checkBot')
+    .addToUi();
+}
+
+function setupSheets() {
+  const ss = SpreadsheetApp.getActive();
+  const req = ensureSheet_(ss, SHEETS.requests, REQ_HEAD);
+  const people = ensureSheet_(ss, SHEETS.people, PEOPLE_HEAD);
+  const cat = ensureSheet_(ss, SHEETS.catalog, CATALOG_HEAD);
+
+  if (cat.getLastRow() < 2) {
+    const rows = SEED_CATALOG.map(c => [c.code, c.dept, c.title, c.level, c.what, c.qty, c.how, c.avoid, c.light]);
+    cat.getRange(2, 1, rows.length, CATALOG_HEAD.length).setValues(rows);
+  }
+  if (people.getLastRow() < 2) {
+    people.getRange(2, 1, 2, PEOPLE_HEAD.length).setValues([
+      ['', 'Вена', 'модель', '', 'Вена'],
+      ['', 'Милан', 'модель', '', 'Милан'],
+    ]);
+  }
+
+  // Выпадающие списки, чтобы в таблице ничего не писать руками
+  const list = (vals) => SpreadsheetApp.newDataValidation().requireValueInList(vals, true).setAllowInvalid(false).build();
+  people.getRange('C2:C').setDataValidation(list(ROLES));
+  people.getRange('D2:D').setDataValidation(list(DEPTS));
+  req.getRange('C2:C').setDataValidation(list(DEPTS));
+  req.getRange('I2:I').setDataValidation(list(['да', '']));
+  req.getRange('K2:K').setDataValidation(list(FORMATS));
+  req.getRange('L2:L').setDataValidation(list(LEVELS));
+  req.getRange('N2:N').setDataValidation(list(STATUSES));
+  req.getRange('F2:F').setNumberFormat('dd.MM.yyyy');
+  cat.getRange('B2:B').setDataValidation(list(DEPTS));
+  cat.getRange('D2:D').setDataValidation(list(LEVELS));
+  cat.getRange('I2:I').setDataValidation(list(['win', 'ring', 'two', 'street', 'none']));
+  refreshModelDropdown_();
+
+  // Каждые 5 минут рассылаем уведомления по строкам, добавленным руками
+  if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'notifyPending')) {
+    ScriptApp.newTrigger('notifyPending').timeBased().everyMinutes(5).create();
+  }
+  toast_('Таблица готова. Впиши свой Telegram ID в лист «Люди» с ролью «админ».');
+}
+
+function connectBot() {
+  const api = prop_('API_URL');
+  const app = prop_('WEBAPP_URL');
+  if (!prop_('BOT_TOKEN') || !api || !app) {
+    throw new Error('Заполни свойства скрипта BOT_TOKEN, WEBAPP_URL и API_URL (см. инструкцию).');
+  }
+  const wh = tg_('setWebhook', { url: api, drop_pending_updates: true, allowed_updates: ['message'] });
+  const mb = tg_('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Кабинет', web_app: { url: appUrl_() } } });
+  tg_('setMyCommands', { commands: [{ command: 'start', description: 'Мой ID и кнопка кабинета' }] });
+  toast_('Вебхук: ' + (wh.ok ? 'ок' : wh.description) + '. Кнопка: ' + (mb.ok ? 'ок' : mb.description));
+}
+
+function checkBot() {
+  const info = tg_('getWebhookInfo', {});
+  const r = info.result || {};
+  SpreadsheetApp.getUi().alert(
+    'Вебхук: ' + (r.url ? 'подключён' : 'НЕ подключён') +
+    '\nВ очереди: ' + (r.pending_update_count || 0) +
+    (r.last_error_message ? '\nПоследняя ошибка: ' + r.last_error_message : '\nОшибок нет'));
+}
+
+/* ---------------- Вход: Telegram и мини-апп ---------------- */
+
+function doGet() {
+  return ContentService.createTextOutput('Content Studio API работает.');
+}
+
+function doPost(e) {
+  let body = {};
+  try { body = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'bad json' }); }
+
+  if (body.update_id !== undefined) {
+    try { handleUpdate_(body); } catch (err) { console.error(err); }
+    return; // ничего не возвращаем: так Telegram получает 200 без редиректа
+  }
+
+  try {
+    return json_({ ok: true, data: handleApi_(body) });
+  } catch (err) {
+    return json_({ ok: false, error: String(err.message || err) });
+  }
+}
+
+/* ---------------- Бот ---------------- */
+
+function handleUpdate_(u) {
+  const cache = CacheService.getScriptCache();
+  const key = 'upd_' + u.update_id;
+  if (cache.get(key)) return; // Telegram иногда присылает повтор
+  cache.put(key, '1', 21600);
+
+  const m = u.message;
+  if (!m || !m.chat || m.chat.type !== 'private') return;
+  const id = String(m.from.id);
+  const person = findPerson_(id);
+  const name = [m.from.first_name, m.from.last_name].filter(Boolean).join(' ');
+
+  if (!person) {
+    send_(id, 'Привет! Твой Telegram ID: <code>' + id + '</code>\nПерешли его менеджеру, чтобы тебе открыли кабинет.');
+    adminIds_().forEach(a => send_(a,
+      'Новый человек в боте: ' + esc_(name) + (m.from.username ? ' @' + esc_(m.from.username) : '') +
+      '\nID: <code>' + id + '</code>\nДобавь его в лист «Люди».'));
+    return;
+  }
+  const hello = person.role === 'модель'
+    ? 'Привет, ' + esc_(person.model || person.name) + '! Здесь твои задачи на съёмку.'
+    : 'Привет, ' + esc_(person.name || name) + '! Роль: ' + person.role + (person.dept ? ', отдел ' + person.dept : '') + '.';
+  send_(id, hello + '\nТвой ID: <code>' + id + '</code>', openButton_());
+}
+
+/* ---------------- API мини-аппа ---------------- */
+
+function handleApi_(b) {
+  const tgUser = verifyInitData_(b.initData || '');
+  const me = findPerson_(String(tgUser.id));
+  if (!me) throw new Error('NO_ACCESS:' + tgUser.id);
+  const staff = me.role === 'админ' || me.role === 'отдел';
+
+  switch (b.action) {
+    case 'me':
+      return {
+        me: { id: me.id, name: me.name || tgUser.first_name, role: me.role, dept: me.dept, model: me.model },
+        models: staff ? models_() : [],
+        catalog: readCatalog_(),
+      };
+
+    case 'list': {
+      let rows = readRequests_();
+      if (me.role === 'модель' || b.model) {
+        // кабинет модели (или его превью для отдела): без отменённых и без суммы
+        const model = me.role === 'модель' ? me.model : b.model;
+        rows = rows.filter(r => r.model === model && r.status !== 'Отменена');
+        rows.forEach(r => delete r.price);
+        return { requests: rows };
+      }
+      const dept = me.role === 'отдел' ? me.dept : b.dept;
+      if (dept) rows = rows.filter(r => r.dept === dept);
+      return { requests: rows };
+    }
+
+    case 'create':
+    case 'custom':
+      if (!staff) throw new Error('Только для отделов');
+      return { request: createRequest_(me, b) };
+
+    case 'status':
+      return { request: setStatus_(me, b.id, b.status) };
+
+    default:
+      throw new Error('Неизвестное действие');
+  }
+}
+
+function createRequest_(me, b) {
+  const dept = me.role === 'админ' ? b.dept : me.dept;
+  if (DEPTS.indexOf(dept) < 0) throw new Error('Выбери отдел');
+  if (!models_().some(m => m.name === b.model)) throw new Error('Выбери модель');
+  const custom = b.action === 'custom';
+  const codes = custom ? '' : (b.codes || [])
+    .filter(c => c && c.code && String(c.code).indexOf(dept + '-') === 0)
+    .map(c => c.code + '×' + Math.max(1, Math.min(99, parseInt(c.qty, 10) || 1))).join(', ');
+  if (!custom && !codes) throw new Error('Выбери хотя бы один код своего отдела');
+  if (custom && !String(b.brief || '').trim()) throw new Error('Опиши кастом в брифе');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  let req;
+  try {
+    const sh = sheet_(SHEETS.requests);
+    const id = nextId_(sh);
+    const now = new Date();
+    req = {
+      id: id, created: now, dept: dept, model: b.model, codes: codes,
+      deadline: b.deadline ? new Date(b.deadline + 'T12:00:00') : '',
+      brief: clip_(b.brief, 2000), refs: clip_(b.refs, 1000),
+      custom: custom ? 'да' : '', fan: custom ? clip_(b.fan, 100) : '',
+      format: custom ? clip_(b.format, 30) : '', level: custom ? clip_(b.level, 30) : '',
+      price: custom ? clip_(b.price, 30) : '', status: 'Новая', updated: now,
+      author: me.name + ' (' + me.id + ')', notified: 'да',
+    };
+    sh.appendRow(toRow_(req));
+  } finally {
+    lock.releaseLock();
+  }
+  notifyModel_(req);
+  return { id: req.id };
+}
+
+function setStatus_(me, id, status) {
+  if (STATUSES.indexOf(status) < 0) throw new Error('Нет такого статуса');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  let r;
+  try {
+    const sh = sheet_(SHEETS.requests);
+    const data = sh.getDataRange().getValues();
+    const i = data.findIndex((row, n) => n > 0 && String(row[0]) === String(id));
+    if (i < 0) throw new Error('Заявка не найдена');
+    r = fromRow_(data[i]);
+    if (me.role === 'модель') {
+      if (r.model !== me.model) throw new Error('Это не твоя заявка');
+      if (MODEL_STATUSES.indexOf(status) < 0) throw new Error('Этот статус ставит менеджер');
+    } else if (me.role === 'отдел' && r.dept !== me.dept) {
+      throw new Error('Заявка другого отдела');
+    }
+    r.status = status;
+    r.updated = new Date();
+    sh.getRange(i + 1, 14, 1, 2).setValues([[status, r.updated]]);
+  } finally {
+    lock.releaseLock();
+  }
+  if (me.role === 'модель') notifyDept_(r, me);
+  else notifyModel_(r, true);
+  return { id: r.id, status: r.status };
+}
+
+/* ---------------- Уведомления ---------------- */
+
+function notifyModel_(r, statusOnly) {
+  const ids = people_().filter(p => p.role === 'модель' && p.model === r.model && p.id).map(p => p.id)
+    .filter((x, i, a) => a.indexOf(x) === i);
+  if (!ids.length) return false;
+  let text;
+  if (statusOnly) {
+    text = 'Заявка ' + r.id + ': статус «' + r.status + '»';
+  } else {
+    text = (r.custom ? '🔥 <b>Кастом</b> ' : '📸 <b>Новая заявка</b> ') + r.id + ' от ' + r.dept +
+      (r.codes ? '\n' + esc_(r.codes) : '') +
+      (r.custom && r.format ? '\nФормат: ' + esc_(r.format) + (r.level ? ', ' + esc_(r.level) : '') : '') +
+      (r.deadline ? '\nСрок: ' + fmtDate_(r.deadline, 'dd.MM') : '') +
+      (r.brief ? '\n\n' + esc_(clip_(r.brief, 300)) : '');
+  }
+  ids.forEach(id => send_(id, text, openButton_()));
+  return true;
+}
+
+function notifyDept_(r, by) {
+  const authorId = (String(r.author).match(/\((\d+)\)\s*$/) || [])[1];
+  const ids = people_().filter(p => p.id && p.role === 'отдел' && p.dept === r.dept).map(p => p.id);
+  if (authorId) ids.push(authorId);
+  const uniq = ids.filter((x, i) => ids.indexOf(x) === i && x !== by.id);
+  const text = (r.status === 'Загружено' ? '✅ ' : '🔄 ') + esc_(r.model) + ': заявка ' + r.id +
+    ' → «' + r.status + '»' + (r.codes ? '\n' + esc_(r.codes) : '') + (r.custom ? '\nКастом для ' + esc_(r.fan || 'фана') : '');
+  uniq.forEach(id => send_(id, text));
+}
+
+/** Строки, добавленные в таблицу руками: проставляем ID и шлём уведомление модели. */
+function notifyPending() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return;
+  const toSend = [];
+  try {
+    const sh = sheet_(SHEETS.requests);
+    const data = sh.getDataRange().getValues();
+    for (let i = 1; i < data.length; i++) {
+      const row = data[i];
+      if (!row[3] || row[16]) continue; // нет модели или уже уведомлено
+      if (!row[0]) { row[0] = nextId_(sh, data); data[i][0] = row[0]; }
+      if (!row[1]) row[1] = new Date();
+      if (!row[13]) row[13] = 'Новая';
+      row[14] = new Date();
+      row[16] = 'да';
+      sh.getRange(i + 1, 1, 1, REQ_HEAD.length).setValues([row]);
+      toSend.push(fromRow_(row));
+    }
+  } finally {
+    lock.releaseLock();
+  }
+  toSend.forEach(r => notifyModel_(r));
+}
+
+/* ---------------- Данные ---------------- */
+
+function readRequests_() {
+  const data = sheet_(SHEETS.requests).getDataRange().getValues();
+  return data.slice(1).filter(r => r[0] && r[3]).map(fromRow_).map(r => {
+    r.created = fmtDate_(r.created, 'yyyy-MM-dd HH:mm');
+    r.updated = fmtDate_(r.updated, 'yyyy-MM-dd HH:mm');
+    r.deadline = fmtDate_(r.deadline, 'yyyy-MM-dd');
+    r.custom = r.custom === 'да';
+    delete r.author; delete r.notified;
+    return r;
+  });
+}
+
+function fromRow_(row) {
+  const k = ['id', 'created', 'dept', 'model', 'codes', 'deadline', 'brief', 'refs', 'custom', 'fan',
+    'format', 'level', 'price', 'status', 'updated', 'author', 'notified'];
+  const o = {};
+  k.forEach((key, i) => { o[key] = row[i] instanceof Date ? row[i] : (row[i] === undefined ? '' : String(row[i])); });
+  if (!o.status) o.status = 'Новая';
+  return o;
+}
+
+function toRow_(r) {
+  return [r.id, r.created, r.dept, r.model, r.codes, r.deadline, r.brief, r.refs, r.custom, r.fan,
+    r.format, r.level, r.price, r.status, r.updated, r.author, r.notified];
+}
+
+function readCatalog_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.catalog);
+  if (!sh || sh.getLastRow() < 2) return SEED_CATALOG;
+  return sh.getDataRange().getValues().slice(1).filter(r => r[0]).map(r => ({
+    code: String(r[0]).trim(), dept: String(r[1]), title: String(r[2]), level: String(r[3]), what: String(r[4]),
+    qty: String(r[5]), how: String(r[6]), avoid: String(r[7]), light: String(r[8] || 'none'),
+  }));
+}
+
+function people_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.people);
+  if (!sh) return [];
+  return sh.getDataRange().getValues().slice(1).map(r => ({
+    id: String(r[0]).trim().replace(/\.0+$/, ''), name: String(r[1]).trim(),
+    role: String(r[2]).trim().toLowerCase(), dept: String(r[3]).trim(), model: String(r[4]).trim(),
+  })).filter(p => p.role);
+}
+
+function findPerson_(id) { return people_().find(p => p.id && p.id === id) || null; }
+function adminIds_() { return people_().filter(p => p.role === 'админ' && p.id).map(p => p.id); }
+function models_() {
+  const seen = {};
+  return people_().filter(p => p.role === 'модель' && p.model && !seen[p.model] && (seen[p.model] = 1))
+    .map(p => ({ name: p.model, hasTelegram: !!p.id }));
+}
+
+function refreshModelDropdown_() {
+  const names = models_().map(m => m.name);
+  if (!names.length) return;
+  sheet_(SHEETS.requests).getRange('D2:D').setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList(names, true).build());
+}
+
+function nextId_(sh, data) {
+  data = data || sh.getDataRange().getValues();
+  let max = 0;
+  data.forEach(r => { const m = String(r[0]).match(/^R-(\d+)$/); if (m) max = Math.max(max, +m[1]); });
+  return 'R-' + String(max + 1).padStart(4, '0');
+}
+
+/* ---------------- Проверка входа из Telegram ---------------- */
+
+function verifyInitData_(initData) {
+  if (!initData) throw new Error('Открой мини-апп из Telegram');
+  const pairs = {};
+  initData.split('&').forEach(p => {
+    const i = p.indexOf('=');
+    if (i > 0) pairs[decodeURIComponent(p.slice(0, i))] = decodeURIComponent(p.slice(i + 1).replace(/\+/g, ' '));
+  });
+  const hash = pairs.hash;
+  delete pairs.hash;
+  const check = Object.keys(pairs).sort().map(k => k + '=' + pairs[k]).join('\n');
+  const bytes = s => Utilities.newBlob(s).getBytes();
+  const secret = Utilities.computeHmacSha256Signature(bytes(prop_('BOT_TOKEN')), bytes('WebAppData'));
+  const sign = Utilities.computeHmacSha256Signature(bytes(check), secret)
+    .map(b => ('0' + (b & 0xff).toString(16)).slice(-2)).join('');
+  if (sign !== hash) throw new Error('Вход не подтверждён Telegram');
+  if (Date.now() / 1000 - Number(pairs.auth_date || 0) > 7 * 86400) throw new Error('Сессия устарела, открой кабинет заново');
+  return JSON.parse(pairs.user || '{}');
+}
+
+/* ---------------- Telegram ---------------- */
+
+function tg_(method, payload) {
+  const res = UrlFetchApp.fetch('https://api.telegram.org/bot' + prop_('BOT_TOKEN') + '/' + method, {
+    method: 'post', contentType: 'application/json', payload: JSON.stringify(payload), muteHttpExceptions: true,
+  });
+  try { return JSON.parse(res.getContentText()); } catch (e) { return { ok: false, description: res.getContentText() }; }
+}
+
+function send_(chatId, text, markup) {
+  const p = { chat_id: chatId, text: text, parse_mode: 'HTML', disable_web_page_preview: true };
+  if (markup) p.reply_markup = markup;
+  const r = tg_('sendMessage', p);
+  if (!r.ok) console.warn('sendMessage ' + chatId + ': ' + r.description);
+  return r;
+}
+
+function openButton_() {
+  if (!prop_('WEBAPP_URL')) return null;
+  return { inline_keyboard: [[{ text: 'Открыть кабинет', web_app: { url: appUrl_() } }]] };
+}
+
+/** Адрес мини-аппа с адресом API в параметре: так в коде на GitHub ничего настраивать не нужно. */
+function appUrl_() {
+  return prop_('WEBAPP_URL') + (prop_('WEBAPP_URL').indexOf('?') < 0 ? '?' : '&') + 'api=' + encodeURIComponent(prop_('API_URL'));
+}
+
+/* ---------------- Утилиты ---------------- */
+
+function prop_(k) { return (PropertiesService.getScriptProperties().getProperty(k) || '').trim(); }
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function esc_(s) { return String(s || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+function clip_(s, n) { return String(s || '').trim().slice(0, n); }
+function sheet_(name) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(name);
+  if (!sh) throw new Error('Нет листа «' + name + '». Запусти «Подготовить таблицу».');
+  return sh;
+}
+function fmtDate_(d, f) {
+  if (!(d instanceof Date)) return d ? String(d) : '';
+  return Utilities.formatDate(d, Session.getScriptTimeZone(), f);
+}
+function toast_(msg) { try { SpreadsheetApp.getActive().toast(msg, 'Контент-бот', 10); } catch (e) { console.log(msg); } }
+function ensureSheet_(ss, name, head) {
+  let sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  if (sh.getLastRow() === 0) {
+    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
