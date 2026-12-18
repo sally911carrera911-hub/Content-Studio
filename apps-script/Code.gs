@@ -237,39 +237,53 @@ function createRequest_(me, b) {
   if (sectionsOf_(me).indexOf(dept) < 0) throw new Error('Выбери раздел своего отдела');
   if (!models_().some(m => m.name === b.model)) throw new Error('Выбери модель');
   const custom = b.action === 'custom';
-  const set = !custom && b.set ? readSets_().find(x => x.id === b.set && x.dept === dept) : null;
-  if (!custom && b.set && !set) throw new Error('Сет не найден в листе «Сеты»');
-  const codes = custom ? '' : set ? set.id : (b.codes || [])
+  // Несколько сетов за раз: b.sets = [{set, location}], старый вариант b.set тоже работает.
+  const picks = custom ? [] : (Array.isArray(b.sets) && b.sets.length ? b.sets : b.set ? [{ set: b.set, location: b.location }] : []);
+  if (picks.length > 20) throw new Error('Не больше 20 сетов за раз');
+  const allSets = picks.length ? readSets_() : [];
+  const sets = picks.map(p => {
+    const set = allSets.find(x => x.id === String(p && p.set) && x.dept === dept);
+    if (!set) throw new Error('Сет ' + (p && p.set) + ' не найден в листе «Сеты»');
+    return { set: set, location: clip_(p.location || set.location, 60) };
+  });
+  const codes = custom || sets.length ? '' : (b.codes || [])
     .filter(c => c && c.code && String(c.code).indexOf(dept + '-') === 0)
     .map(c => c.code + '×' + Math.max(1, Math.min(99, parseInt(c.qty, 10) || 1))).join(', ');
-  if (!custom && !codes) throw new Error('Выбери хотя бы один код своего отдела');
+  if (!custom && !sets.length && !codes) throw new Error('Выбери хотя бы один код своего отдела');
   if (custom && !String(b.brief || '').trim()) throw new Error('Опиши, что происходит в кастоме');
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
-  let req;
+  const reqs = [];
   try {
     const sh = sheet_(SHEETS.requests);
-    const id = nextId_(sh);
+    let n = +nextId_(sh).slice(2);
     const now = new Date();
-    req = {
-      id: id, created: now, dept: dept, model: b.model, codes: codes,
+    const base = {
+      created: now, dept: dept, model: b.model,
       deadline: b.deadline ? new Date(b.deadline + 'T12:00:00') : '',
       brief: clip_(b.brief, 2000), refs: clip_(b.refs, 1000),
       custom: custom ? 'да' : '', fan: custom ? clip_(b.fan, 100) : '',
       format: custom ? clip_(b.format, 30) : '', level: custom ? clip_(b.level, 30) : '',
       price: custom ? clip_(b.price, 30) : '', status: 'Новая', updated: now,
       author: me.name + ' (' + me.id + ')', notified: 'да',
-      stages: set ? '{}' : '', location: set ? clip_(b.location || set.location, 60) : custom ? clip_(b.location, 60) : '',
+      stages: '', location: custom ? clip_(b.location, 60) : '',
       volume: custom ? clip_(b.volume, 60) : '', look: custom ? clip_(b.look, 300) : '',
       callname: custom ? clip_(b.callname, 60) : '', avoid: custom ? clip_(b.avoid, 600) : '',
     };
-    sh.appendRow(toRow_(req));
+    const variants = sets.length ? sets.map(x => ({ codes: x.set.id, stages: '{}', location: x.location })) : [{ codes: codes }];
+    const rows = variants.map(v => {
+      const req = Object.assign({}, base, v, { id: 'R-' + String(n++).padStart(4, '0') });
+      reqs.push(req);
+      return toRow_(req);
+    });
+    sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
   } finally {
     lock.releaseLock();
   }
-  notifyModel_(req);
-  return { id: req.id };
+  if (reqs.length === 1) notifyModel_(reqs[0]);
+  else notifyModelMany_(reqs);
+  return { id: reqs.map(r => r.id).join(', '), ids: reqs.map(r => r.id) };
 }
 
 function setStatus_(me, id, status, stage) {
@@ -374,6 +388,20 @@ function notifyModel_(r, statusOnly) {
       (r.deadline ? '\nСрок: ' + fmtDate_(r.deadline, 'dd.MM') : '') +
       (r.brief ? '\n\n' + esc_(clip_(r.brief, 300)) : '');
   }
+  ids.forEach(id => send_(id, text, openButton_()));
+  return true;
+}
+
+/** Одно сообщение модели про несколько сетов сразу. */
+function notifyModelMany_(reqs) {
+  const r = reqs[0];
+  const ids = people_().filter(p => p.role === 'модель' && p.model === r.model && p.id).map(p => p.id)
+    .filter((x, i, a) => a.indexOf(x) === i);
+  if (!ids.length) return false;
+  const text = '📸 <b>Новые заявки: ' + reqs.length + ' сет' + (reqs.length < 5 ? 'а' : 'ов') + '</b> от ' + r.dept + '\n' +
+    reqs.map(x => '• ' + x.id + ' ' + esc_(x.codes) + setLine_(x)).join('\n') +
+    (r.deadline ? '\nСрок: ' + fmtDate_(r.deadline, 'dd.MM') : '') +
+    (r.brief ? '\n\n' + esc_(clip_(r.brief, 300)) : '');
   ids.forEach(id => send_(id, text, openButton_()));
   return true;
 }

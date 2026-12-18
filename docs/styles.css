@@ -223,3 +223,10 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#8
 .dep.on .mono{background:var(--bg);color:var(--tx);border-color:var(--bg)}
 .deptline{display:flex;align-items:center;gap:10px}
 .av{font-weight:800;font-size:13px}
+
+/* несколько сетов в одной заявке */
+.picked { display: flex; flex-direction: column; gap: 8px; }
+.pk { border: 1px solid var(--line); background: var(--bg2); border-radius: 14px; padding: 10px 10px 8px; }
+.pkh { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 6px; }
+.pkh .c { font-family: ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: .04em; font-weight: 700; color: var(--tx); }
+.pkh .info { margin-left: auto; }

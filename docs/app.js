@@ -22,7 +22,7 @@
   const S = {
     me: null, models: [], catalog: D.CATALOG, sets: D.SETS || [], elements: D.ELEMENTS || [],
     tab: 'new', dept: null, mtab: 'tasks', gsub: 'light', os: 'ios',
-    form: { model: '', codes: {}, deadline: plusDays(2), brief: '', refs: '', mode: 'set', line: 'База', sub: '', set: '', location: '' },
+    form: { model: '', codes: {}, deadline: plusDays(2), brief: '', refs: '', mode: 'set', line: 'База', sub: '', sets: {} },
     custom: newCustom(),
     filter: { model: '', status: 'active' },
     preview: '',
@@ -235,18 +235,33 @@
     if (lines.indexOf(f.line) < 0) f.line = lines[0];
     const subs = [...new Set(inDept.filter(x => x.line === f.line && x.sub).map(x => x.sub))];
     const list = inDept.filter(x => x.line === f.line && (!f.sub || x.sub === f.sub));
-    const set = setById(f.set);
-    const loc = f.location || (set && set.location) || '';
-    const locs = set && set.location && LOCATIONS.indexOf(set.location) < 0 ? [set.location, ...LOCATIONS] : LOCATIONS;
+    const picked = pickedSets();
     return `<div class="lbl">Линейка</div><div class="chips">${lines.map(l => `<button class="chip ${f.line === l ? 'on' : ''}" data-line="${esc(l)}">${esc(l)}</button>`).join('')}</div>
       ${subs.length ? `<div class="chips" style="margin-top:6px">${['', ...subs].map(x => `<button class="chip sm ${f.sub === x ? 'on' : ''}" data-sub="${esc(x)}">${esc(x || 'Все')}</button>`).join('')}</div>` : ''}
       <div class="lbl">Сет</div>
-      <div class="codes">${list.map(x => `<div class="code ${f.set === x.id ? 'on' : ''}" data-set="${esc(x.id)}">
+      <div class="codes">${list.map(x => `<div class="code ${f.sets[x.id] !== undefined ? 'on' : ''}" data-set="${esc(x.id)}">
           <span class="c">${esc(x.id)}</span>
           <span class="t">${esc(x.title)}${x.sub ? ` <span class="lvl SFW">${esc(x.sub)}</span>` : ''}<small>${esc(x.look)}</small></span>
           <button class="info" data-setinfo="${esc(x.id)}" title="Что входит в сет">?</button>
         </div>`).join('') || '<div class="muted">В этой линейке пока нет сетов. Добавь их в лист «Сеты».</div>'}</div>
-      ${set ? `<div class="lbl">Локация</div><div class="chips">${locs.map(l => `<button class="chip ${loc === l ? 'on' : ''}" data-loc="${esc(l)}">${esc(l)}</button>`).join('')}</div>` : ''}`;
+      ${picked.length ? `<div class="lbl">Выбрано: ${picked.length} · локация для каждого</div>
+      <div class="picked">${picked.map(({ set, loc }) => {
+        const locs = set.location && LOCATIONS.indexOf(set.location) < 0 ? [set.location, ...LOCATIONS] : LOCATIONS;
+        return `<div class="pk"><div class="pkh"><span class="c">${esc(set.id)}</span> ${esc(set.title)}<button class="info" data-set="${esc(set.id)}" title="Убрать">×</button></div>
+          <div class="chips">${locs.map(l => `<button class="chip sm ${loc === l ? 'on' : ''}" data-sloc="${esc(set.id)}" data-l="${esc(l)}">${esc(l)}</button>`).join('')}</div></div>`;
+      }).join('')}</div>` : '<div class="muted" style="margin-top:6px">Можно отметить сразу несколько сетов.</div>'}`;
+  }
+
+  /** Отмеченные сеты текущего раздела, в порядке выбора. */
+  function pickedSets() {
+    return Object.keys(S.form.sets).map(id => ({ set: setById(id), loc: S.form.sets[id] }))
+      .filter(x => x.set && x.set.dept === S.dept)
+      .map(x => ({ set: x.set, loc: x.loc || x.set.location || '' }));
+  }
+
+  function setsWord(n) {
+    const a = n % 10, b = n % 100;
+    return n + ' ' + (a === 1 && b !== 11 ? 'сет' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'сета' : 'сетов');
   }
 
   function newForm() {
@@ -254,8 +269,8 @@
     const hasSets = S.sets.some(x => x.dept === S.dept);
     const setMode = hasSets && f.mode === 'set';
     if (setMode) {
-      const set = setById(f.set);
-      const ok = f.model && set && set.dept === S.dept;
+      const picked = pickedSets();
+      const ok = f.model && picked.length > 0;
       return `<div class="box">
         <div class="lbl">Модель</div>${modelChips(f.model, 'fmodel')}
         <div class="lbl">Что заказываем</div><div class="chips">${[['set', 'Сет'], ['codes', 'Отдельные коды']].map(([k, t]) => `<button class="chip ${f.mode === k ? 'on' : ''}" data-mode="${k}">${t}</button>`).join('')}</div>
@@ -264,9 +279,9 @@
         <div class="lbl">Бриф</div><textarea data-f="brief" placeholder="Что важно именно в этот раз">${esc(f.brief)}</textarea>
         <div class="lbl">Референсы</div><input type="text" data-f="refs" value="${esc(f.refs)}" placeholder="Ссылки через пробел">
       </div>
-      ${ok ? `<div class="sec">${I('eye', 14)} Так увидит модель</div>` + card({ id: 'новая', dept: S.dept, model: f.model, status: 'Новая', codes: set.id,
-        location: f.location || set.location, stages: {}, deadline: f.deadline, brief: f.brief, refs: f.refs, custom: false }, { model: true, editable: false, preview: true }) : ''}
-      <button class="btn" data-act="send" ${ok ? '' : 'disabled'}>Отправить сет${set ? ' ' + esc(set.id) : ''}</button>`;
+      ${ok ? `<div class="sec">${I('eye', 14)} Так увидит модель${picked.length > 1 ? ` · ${picked.length} карточки, одно уведомление` : ''}</div>` + picked.map(({ set, loc }) => card({ id: 'новая', dept: S.dept, model: f.model, status: 'Новая', codes: set.id,
+        location: loc, stages: {}, deadline: f.deadline, brief: f.brief, refs: f.refs, custom: false }, { model: true, editable: false, preview: true })).join('') : ''}
+      <button class="btn" data-act="send" ${ok ? '' : 'disabled'}>${picked.length > 1 ? 'Отправить ' + setsWord(picked.length) : 'Отправить сет' + (picked.length ? ' ' + esc(picked[0].set.id) : '')}</button>`;
     }
     const items = S.catalog.filter(c => c.dept === S.dept);
     const sel = Object.keys(f.codes).filter(k => k.indexOf(S.dept + '-') === 0);
@@ -481,8 +496,8 @@
     if (d.mode) { S.form.mode = d.mode; render(); return; }
     if (d.line) { S.form.line = d.line; S.form.sub = ''; render(); return; }
     if (d.sub !== undefined) { S.form.sub = d.sub; render(); return; }
-    if (d.set) { S.form.set = S.form.set === d.set ? '' : d.set; S.form.location = ''; render(); return; }
-    if (d.loc) { S.form.location = d.loc; render(); return; }
+    if (d.set) { e.stopPropagation(); if (S.form.sets[d.set] !== undefined) delete S.form.sets[d.set]; else S.form.sets[d.set] = ''; render(); return; }
+    if (d.sloc) { S.form.sets[d.sloc] = d.l; render(); return; }
     if (d.howto) { e.stopPropagation(); openModal(howTo(d.howto)); return; }
     if (d.mtab) { S.mtab = d.mtab; render(); window.scrollTo(0, 0); return; }
     if (d.gsub) { S.gsub = d.gsub; render(); return; }
@@ -569,9 +584,9 @@
       let r;
       if (kind === 'create' && S.form.mode === 'set' && S.sets.some(x => x.dept === S.dept)) {
         const f = S.form;
-        const set = setById(f.set);
-        r = await call('create', { dept: S.dept, model: f.model, set: f.set, location: f.location || set.location, deadline: f.deadline, brief: f.brief, refs: f.refs });
-        Object.assign(S.form, { set: '', location: '', brief: '', refs: '', deadline: plusDays(2) });
+        const sets = pickedSets().map(({ set, loc }) => ({ set: set.id, location: loc }));
+        r = await call('create', { dept: S.dept, model: f.model, sets, deadline: f.deadline, brief: f.brief, refs: f.refs });
+        Object.assign(S.form, { sets: {}, brief: '', refs: '', deadline: plusDays(2) });
       } else if (kind === 'create') {
         const f = S.form;
         const codes = Object.keys(f.codes).filter(k => k.indexOf(S.dept + '-') === 0).map(k => ({ code: k, qty: f.codes[k] }));
@@ -582,7 +597,8 @@
         r = await call('custom', Object.assign({}, c, { dept: 'DM' }));
         S.custom = newCustom(c.model);
       }
-      toast('Заявка ' + r.request.id + ' отправлена модели');
+      const n = (r.request.ids || [r.request.id]).length;
+      toast(n > 1 ? 'Заявки ' + r.request.id + ' отправлены модели' : 'Заявка ' + r.request.id + ' отправлена модели');
       render();
     } catch (err) { toast(err.message, true); btn.disabled = false; }
   }
@@ -627,17 +643,22 @@
         return { requests: rows.filter(r => allowed.indexOf(r.dept) >= 0 && (p.dept ? r.dept === p.dept : inDep.indexOf(r.dept) >= 0)) };
       }
       if (action === 'create' || action === 'custom') {
-        const id = 'R-' + String(rows.reduce((m, r) => Math.max(m, +r.id.slice(2)), 0) + 1).padStart(4, '0');
+        let n = rows.reduce((m, r) => Math.max(m, +r.id.slice(2)), 0);
         const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
         const custom = action === 'custom';
         if (custom && !String(p.brief || '').trim()) throw new Error('Опиши кастом в брифе');
-        rows.push({
-          id, created: now, dept: me.role === 'отдел' ? me.dept : p.dept, model: p.model,
-          codes: custom ? '' : p.set ? p.set : p.codes.map(c => c.code + '×' + c.qty).join(', '), stages: {}, location: p.location || '', volume: p.volume || '', look: p.look || '', callname: p.callname || '', avoid: p.avoid || '', deadline: p.deadline, brief: p.brief, refs: p.refs,
-          custom, fan: p.fan || '', format: p.format || '', level: p.level || '', price: p.price || '', status: 'Новая', updated: now,
+        const picks = !custom && p.sets && p.sets.length ? p.sets : [{ set: p.set, location: p.location }];
+        const ids = picks.map(pk => {
+          const id = 'R-' + String(++n).padStart(4, '0');
+          rows.push({
+            id, created: now, dept: p.dept, model: p.model,
+            codes: custom ? '' : pk.set ? pk.set : p.codes.map(c => c.code + '×' + c.qty).join(', '), stages: {}, location: pk.location || p.location || '', volume: p.volume || '', look: p.look || '', callname: p.callname || '', avoid: p.avoid || '', deadline: p.deadline, brief: p.brief, refs: p.refs,
+            custom, fan: p.fan || '', format: p.format || '', level: p.level || '', price: p.price || '', status: 'Новая', updated: now,
+          });
+          return id;
         });
         this.save(rows);
-        return { request: { id } };
+        return { request: { id: ids.join(', '), ids } };
       }
       if (action === 'status') {
         const r = rows.find(x => x.id === p.id);
