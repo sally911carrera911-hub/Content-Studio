@@ -58,6 +58,43 @@
       ? `<a href="${esc(u)}" data-link="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40))}</a>` : esc(u)).join('<br>');
   }
 
+  function hasRefs(k) { return !!String(k.refs || '').trim(); }
+  function refsBlock(s) {
+    const items = String(s || '').split(/[\s,]+/).filter(u => /^https?:\/\//i.test(u));
+    if (!items.length) return '';
+    return `<div class="refgrid">${items.map(u => /\.(jpe?g|png|webp|gif)(\?|$)/i.test(u)
+      ? `<a data-link="${esc(u)}" href="${esc(u)}"><img src="${esc(u)}" alt="референс" loading="lazy"></a>`
+      : `<a class="reflink" data-link="${esc(u)}" href="${esc(u)}">🔗 ${esc(u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 34))}</a>`).join('')}</div>`;
+  }
+  /** Полная инструкция по коду: одна и та же для модели и для отделов. */
+  function howTo(code, extraRefs) {
+    const k = cat(code);
+    if (!k) return `<h3>${esc(code)}</h3><p class="muted">Кода нет в каталоге.</p>`;
+    const G = window.GUIDE;
+    const sc = G && G.SC.find(x => x.id === k.light);
+    const refs = refsBlock(k.refs) + refsBlock(extraRefs);
+    return `<div class="mhead"><span class="tag">${esc((D.DEPTS[k.dept] || {}).label || k.dept)}</span><span class="lvl ${esc(k.level)}">${esc(k.level)}</span></div>
+      <h2>${esc(k.code)} · ${esc(k.title)}</h2>
+      <dl class="howdl"><dt>Что снять</dt><dd>${esc(k.what)}</dd><dt>Сколько</dt><dd>${esc(k.qty)}</dd>
+      <dt>Как</dt><dd>${esc(k.how)}</dd><dt>Избегать</dt><dd>${esc(k.avoid)}</dd></dl>
+      <div class="lbl">Референсы</div>${refs || '<div class="muted">Пока нет. Добавь ссылки в лист «Каталог», столбец «Референсы».</div>'}
+      ${sc ? `<div class="lbl">Свет: ${esc(sc.name)}</div><div class="sch">${G.svg(sc)}</div><ol class="steps">${sc.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol><div class="nobox"><b>Не делать:</b> ${esc(sc.no)}</div>`
+        : k.light === 'none' ? `<div class="lbl">Звук</div><ul class="steps">${(G ? G.SND : []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`;
+  }
+  function openModal(html) {
+    const m = document.getElementById('modal');
+    m.querySelector('.mbody').innerHTML = html;
+    m.hidden = false;
+    m.querySelector('.sheet').scrollTop = 0;
+    document.body.style.overflow = 'hidden';
+  }
+  function closeModal() { document.getElementById('modal').hidden = true; document.body.style.overflow = ''; }
+  document.getElementById('modal').addEventListener('click', e => {
+    if (e.target.id === 'modal' || e.target.closest('[data-close]')) { closeModal(); return; }
+    const a = e.target.closest('a[data-link]');
+    if (a) { e.preventDefault(); tg && tg.openLink ? tg.openLink(a.dataset.link) : window.open(a.dataset.link, '_blank'); }
+  });
+
   /* ---------- API ---------- */
   async function call(action, payload) {
     if (DEMO) return Demo.call(action, payload || {});
@@ -152,6 +189,7 @@
         return `<div class="code ${q ? 'on' : ''}" data-code="${c.code}">
           <span class="c">${c.code}</span>
           <span class="t">${esc(c.title)} <span class="lvl ${esc(c.level)}">${esc(c.level)}</span><small>${esc(c.qty)}</small></span>
+          <button class="info" data-howto="${c.code}" title="Как это снимать">?</button>
           ${q ? `<span class="step"><button data-dec="${c.code}">−</button><span>${q}</span><button data-inc="${c.code}">+</button></span>` : ''}
         </div>`;
       }).join('') || '<div class="muted">Для этого отдела кодов нет. Добавь их в лист «Каталог».</div>'}</div>
@@ -159,6 +197,8 @@
       <div class="lbl">Бриф</div><textarea data-f="brief" placeholder="Образ, настроение, важные детали">${esc(f.brief)}</textarea>
       <div class="lbl">Референсы</div><input type="text" data-f="refs" value="${esc(f.refs)}" placeholder="Ссылки через пробел">
     </div>
+    ${sel.length ? `<div class="sec">👁 Так увидит модель</div>` + card({ id: 'новая', dept: S.dept, model: f.model || 'модель', status: 'Новая',
+      codes: sel.map(k => k + '×' + f.codes[k]).join(', '), deadline: f.deadline, brief: f.brief, refs: f.refs, custom: false }, { model: true, editable: false, preview: true }) : ''}
     <button class="btn" data-act="send" ${f.model && sel.length ? '' : 'disabled'}>Отправить модели${sel.length ? ' · ' + sel.length + ' код.' : ''}</button>`;
   }
 
@@ -240,19 +280,16 @@
       codes.forEach(c => {
         const k = cat(c.code);
         if (!k) { h += `<div class="task"><div class="name"><b>${esc(c.code)}</b> × ${c.qty}</div></div>`; return; }
-        const L = D.LIGHT[k.light];
         h += `<div class="task"><div class="name"><b>${esc(k.code)}</b> ${esc(k.title)} <span class="lvl ${esc(k.level)}">${esc(k.level)}</span>${c.qty > 1 ? ' × ' + c.qty : ''}</div>
-          <dl><dt>Что снять</dt><dd>${esc(k.what)}</dd><dt>Сколько</dt><dd>${esc(k.qty)}</dd>
-          <dt>Как</dt><dd>${esc(k.how)}</dd><dt>Избегать</dt><dd>${esc(k.avoid)}</dd></dl>
-          ${L ? `<details class="light"><summary>💡 Свет: ${esc(L.name)}</summary><ol>${L.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><div class="muted">Нельзя: ${esc(L.no)}</div>${o.editable ? `<button class="linkbtn" data-golight="${esc(k.light)}">Открыть схему →</button>` : ''}</details>`
-            : k.light === 'none' ? '<div class="muted" style="margin-top:6px">🎙 Звук: тихая комната, телефон в 15–20 см ото рта.</div>' : ''}
+          <div class="what">${esc(k.what)} <span class="muted">· ${esc(k.qty)}</span></div>
+          <button class="howbtn" data-howto="${esc(k.code)}">📸 Как снять${hasRefs(k) ? ' · референсы' : ''}</button>
         </div>`;
       });
     }
     if (r.brief) h += `<div class="brief">${esc(r.brief)}</div>`;
     if (r.refs) h += `<div class="refs" style="margin-top:8px"><span class="muted">Референсы:</span><br>${links(r.refs)}</div>`;
 
-    if (o.model) {
+    if (o.model && !o.preview) {
       h += `<div class="sbtns">${MODEL_STEPS.map(s => `<button ${o.editable ? `data-st="${esc(s)}" data-id="${esc(r.id)}"` : 'disabled'} class="${r.status === s ? 'on' : ''}">${s}</button>`).join('')}</div>`;
     } else if (o.staff) {
       h += `<div class="toolbar" style="margin:10px 0 0"><span class="muted">Статус</span>
@@ -294,6 +331,7 @@
     if (!b) return;
     const d = b.dataset;
     if (d.link) { e.preventDefault(); tg && tg.openLink ? tg.openLink(d.link) : window.open(d.link, '_blank'); return; }
+    if (d.howto) { e.stopPropagation(); openModal(howTo(d.howto)); return; }
     if (d.mtab) { S.mtab = d.mtab; render(); window.scrollTo(0, 0); return; }
     if (d.gsub) { S.gsub = d.gsub; render(); return; }
     if (d.os) { S.os = d.os; render(); return; }

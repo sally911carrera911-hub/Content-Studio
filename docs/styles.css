@@ -126,3 +126,19 @@ details.light ol{margin:6px 0;padding-left:18px}
 .pair .bad{background:#fdeaf1;color:#8a1f45;border-radius:8px;padding:8px}
 .pair .good{background:#e5f4ea;color:#1f6b3e;border-radius:8px;padding:8px}
 .linkbtn{border:0;background:none;color:var(--link);padding:6px 0;cursor:pointer;font-size:13px}
+
+/* Как снять */
+.what{font-size:14px;margin-top:4px}
+.howbtn{margin-top:8px;border:1px solid var(--btn);color:var(--btn);background:var(--bg);border-radius:10px;padding:7px 12px;font-weight:600;font-size:13px;cursor:pointer}
+.info{width:26px;height:26px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--bg2);color:var(--hint);font-weight:700;cursor:pointer}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.modal[hidden]{display:none}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px 28px;position:relative}
+.sheet h2{font-size:18px;margin:8px 0 10px;padding-right:30px}
+.mclose{position:absolute;top:12px;right:12px;border:0;background:var(--bg2);border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:15px}
+.mhead{display:flex;gap:6px;align-items:center}
+.howdl{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;margin:0;font-size:14px}
+.howdl dt{color:var(--hint)}.howdl dd{margin:0}
+.refgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.refgrid img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;display:block}
+.refgrid .reflink{grid-column:1/-1;color:var(--link);font-size:14px;word-break:break-all}

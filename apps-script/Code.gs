@@ -17,7 +17,7 @@ const SHEETS = {
 const REQ_HEAD = ['ID', 'Создана', 'Отдел', 'Модель', 'Коды', 'Срок', 'Бриф', 'Референсы',
   'Кастом', 'Ник фана', 'Формат', 'Уровень', 'Сумма', 'Статус', 'Обновлена', 'Автор', 'Уведомлено'];
 const PEOPLE_HEAD = ['Telegram ID', 'Имя', 'Роль', 'Отдел', 'Модель'];
-const CATALOG_HEAD = ['Код', 'Отдел', 'Название', 'Уровень', 'Что снять', 'Количество', 'Как снять', 'Избегать', 'Свет'];
+const CATALOG_HEAD = ['Код', 'Отдел', 'Название', 'Уровень', 'Что снять', 'Количество', 'Как снять', 'Избегать', 'Свет', 'Референсы'];
 
 const DEPTS = ['DM', 'OF', 'VIP', 'RD', 'TH', 'IG', 'TT'];
 const ROLES = ['админ', 'отдел', 'модель'];
@@ -45,7 +45,7 @@ function setupSheets() {
   const cat = ensureSheet_(ss, SHEETS.catalog, CATALOG_HEAD);
 
   if (cat.getLastRow() < 2) {
-    const rows = SEED_CATALOG.map(c => [c.code, c.dept, c.title, c.level, c.what, c.qty, c.how, c.avoid, c.light]);
+    const rows = SEED_CATALOG.map(c => [c.code, c.dept, c.title, c.level, c.what, c.qty, c.how, c.avoid, c.light, c.refs || '']);
     cat.getRange(2, 1, rows.length, CATALOG_HEAD.length).setValues(rows);
   }
   if (people.getLastRow() < 2) {
@@ -341,7 +341,7 @@ function readCatalog_() {
   if (!sh || sh.getLastRow() < 2) return SEED_CATALOG;
   return sh.getDataRange().getValues().slice(1).filter(r => r[0]).map(r => ({
     code: String(r[0]).trim(), dept: String(r[1]), title: String(r[2]), level: String(r[3]), what: String(r[4]),
-    qty: String(r[5]), how: String(r[6]), avoid: String(r[7]), light: String(r[8] || 'none'),
+    qty: String(r[5]), how: String(r[6]), avoid: String(r[7]), light: String(r[8] || 'none'), refs: String(r[9] || ''),
   }));
 }
 
