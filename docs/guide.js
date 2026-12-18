@@ -34,17 +34,17 @@ function svg(sc){
   const op=o.t==="lamp2"?.18:o.t==="ref"?.12:.32;
   const dx=M.x-o.x,dy=M.y-o.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len,w=o.t==="win"?60:o.t==="sun"?70:34;
   if(o.t==="ref") g+=`<polygon points="${o.x},${o.y-40} ${o.x},${o.y+40} ${M.x+18},${M.y+16} ${M.x+18},${M.y-16}" fill="var(--ink)" opacity=".08"/>`;
-  else g+=`<polygon points="${o.x+nx*w/2},${o.y+ny*w/2} ${o.x-nx*w/2},${o.y-ny*w/2} ${M.x-nx*30},${M.y-ny*30} ${M.x+nx*30},${M.y+ny*30}" fill="#ffc24a" opacity="${op}"/>`;
+  else g+=`<polygon points="${o.x+nx*w/2},${o.y+ny*w/2} ${o.x-nx*w/2},${o.y-ny*w/2} ${M.x-nx*30},${M.y-ny*30} ${M.x+nx*30},${M.y+ny*30}" fill="#ffffff" opacity="${op}"/>`;
  }
- g+=`<ellipse cx="${M.x}" cy="${M.y+6}" rx="34" ry="20" fill="var(--acc)" opacity=".85"/><circle cx="${M.x}" cy="${M.y}" r="15" fill="#f2c2a8" stroke="var(--ink)" stroke-width="1.5"/><text x="${M.x+42}" y="${M.y-18}" font-size="13" fill="var(--ink)" font-weight="700">Ты</text>`;
+ g+=`<ellipse cx="${M.x}" cy="${M.y+6}" rx="34" ry="20" fill="var(--acc)" opacity=".85"/><circle cx="${M.x}" cy="${M.y}" r="15" fill="#d4d4d8" stroke="var(--ink)" stroke-width="1.5"/><text x="${M.x+42}" y="${M.y-18}" font-size="13" fill="var(--ink)" font-weight="700">Ты</text>`;
  g+=`<rect x="146" y="206" width="28" height="16" rx="4" fill="var(--ink)"/><circle cx="160" cy="214" r="4" fill="var(--bg)"/><text x="182" y="219" font-size="13" fill="var(--ink)">Телефон</text>`;
  for(const o of sc.L){
   let sh="";
-  if(o.t==="win") sh=`<rect x="${o.x-8}" y="${o.y-52}" width="16" height="104" fill="#bfe6ff" stroke="var(--ink)" stroke-width="1.5"/><line x1="${o.x}" y1="${o.y-52}" x2="${o.x}" y2="${o.y+52}" stroke="var(--ink)"/>`;
-  if(o.t==="ref") sh=`<rect x="${o.x-5}" y="${o.y-40}" width="10" height="80" fill="#fff" stroke="var(--ink)" stroke-width="1.5"/>`;
-  if(o.t==="ring") sh=`<circle cx="${o.x}" cy="${o.y}" r="17" fill="none" stroke="#ffb020" stroke-width="7"/>`;
-  if(o.t==="lamp"||o.t==="lamp2") sh=`<rect x="${o.x-18}" y="${o.y-12}" width="36" height="24" rx="5" fill="${o.t==="lamp"?"#ffb020":"#ffd88a"}" stroke="var(--ink)" stroke-width="1.5" transform="rotate(${Math.atan2(M.y-o.y,M.x-o.x)*57.3-90} ${o.x} ${o.y})"/>`;
-  if(o.t==="sun") sh=`<circle cx="${o.x}" cy="${o.y}" r="18" fill="#ffb020"/>`;
+  if(o.t==="win") sh=`<rect x="${o.x-8}" y="${o.y-52}" width="16" height="104" fill="#3f3f46" stroke="var(--ink)" stroke-width="1.5"/><line x1="${o.x}" y1="${o.y-52}" x2="${o.x}" y2="${o.y+52}" stroke="var(--ink)"/>`;
+  if(o.t==="ref") sh=`<rect x="${o.x-5}" y="${o.y-40}" width="10" height="80" fill="#e4e4e7" stroke="var(--ink)" stroke-width="1.5"/>`;
+  if(o.t==="ring") sh=`<circle cx="${o.x}" cy="${o.y}" r="17" fill="none" stroke="#f4f4f5" stroke-width="7"/>`;
+  if(o.t==="lamp"||o.t==="lamp2") sh=`<rect x="${o.x-18}" y="${o.y-12}" width="36" height="24" rx="5" fill="${o.t==="lamp"?"#f4f4f5":"#a1a1aa"}" stroke="var(--ink)" stroke-width="1.5" transform="rotate(${Math.atan2(M.y-o.y,M.x-o.x)*57.3-90} ${o.x} ${o.y})"/>`;
+  if(o.t==="sun") sh=`<circle cx="${o.x}" cy="${o.y}" r="18" fill="#f4f4f5"/>`;
   const ty=o.t==="win"?o.y+70:o.t==="ring"?o.y+34:o.y+(o.y<100?32:-24);
   sh+=`<text x="${o.lx??o.x}" y="${o.ly??ty}" font-size="13" text-anchor="${o.a||"middle"}" fill="var(--ink)" font-weight="700">${esc(o.l)}</text>`;
   g+=sh;

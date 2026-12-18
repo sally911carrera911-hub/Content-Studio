@@ -9,6 +9,8 @@
   const API = qs.get('api') || '';
   const DEMO = qs.has('demo') || !API || !(tg && tg.initData);
   const D = window.DEFAULT_DATA;
+  const I = (n, z) => window.ICON(n, z);
+  const DI = (d, z) => window.DEPT_ICON(d, z);
 
   const STATUS = {
     'Новая': 'new', 'В работе': 'work', 'Снято': 'shot', 'Загружено': 'up', 'Отменена': 'cancel',
@@ -64,7 +66,7 @@
     if (!items.length) return '';
     return `<div class="refgrid">${items.map(u => /\.(jpe?g|png|webp|gif)(\?|$)/i.test(u)
       ? `<a data-link="${esc(u)}" href="${esc(u)}"><img src="${esc(u)}" alt="референс" loading="lazy"></a>`
-      : `<a class="reflink" data-link="${esc(u)}" href="${esc(u)}">🔗 ${esc(u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 34))}</a>`).join('')}</div>`;
+      : `<a class="reflink" data-link="${esc(u)}" href="${esc(u)}">${I('link', 14)} ${esc(u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 34))}</a>`).join('')}</div>`;
   }
   /** Полная инструкция по коду: одна и та же для модели и для отделов. */
   function howTo(code, extraRefs) {
@@ -73,7 +75,7 @@
     const G = window.GUIDE;
     const sc = G && G.SC.find(x => x.id === k.light);
     const refs = refsBlock(k.refs) + refsBlock(extraRefs);
-    return `<div class="mhead"><span class="tag">${esc((D.DEPTS[k.dept] || {}).label || k.dept)}</span><span class="lvl ${esc(k.level)}">${esc(k.level)}</span></div>
+    return `<div class="mhead"><span class="tag">${DI(k.dept, 13)} ${esc((D.DEPTS[k.dept] || {}).label || k.dept)}</span><span class="lvl ${esc(k.level)}">${esc(k.level)}</span></div>
       <h2>${esc(k.code)} · ${esc(k.title)}</h2>
       <dl class="howdl"><dt>Что снять</dt><dd>${esc(k.what)}</dd><dt>Сколько</dt><dd>${esc(k.qty)}</dd>
       <dt>Как</dt><dd>${esc(k.how)}</dd><dt>Избегать</dt><dd>${esc(k.avoid)}</dd></dl>
@@ -110,7 +112,10 @@
 
   /* ---------- старт ---------- */
   async function boot() {
-    if (tg) { tg.ready(); tg.expand(); }
+    if (tg) {
+      tg.ready(); tg.expand();
+      try { tg.setHeaderColor('#0a0a0b'); tg.setBackgroundColor('#0a0a0b'); if (tg.setBottomBarColor) tg.setBottomBarColor('#0a0a0b'); } catch (e) { /* старый клиент */ }
+    }
     if (DEMO) Demo.bar();
     try {
       const r = await call('me');
@@ -118,8 +123,7 @@
       if (r.catalog && r.catalog.length) S.catalog = r.catalog;
       S.dept = deptsAllowed()[0];
       S.tab = S.me.role === 'модель' ? 'model' : 'new';
-      document.getElementById('who').innerHTML = esc(S.me.name) + '<br>' +
-        esc(S.me.role === 'модель' ? 'модель' : S.me.role === 'админ' ? 'админ' : 'отдел ' + S.me.dept);
+      document.getElementById('who').innerHTML = `<span class="av">${I(S.me.role === 'модель' ? 'camera' : S.me.role === 'админ' ? 'crown' : 'user', 15)}</span><span>${esc(S.me.name)}<small>${esc(S.me.role === 'модель' ? 'модель' : S.me.role === 'админ' ? 'админ' : 'отдел ' + S.me.dept)}</small></span>`;
       await load();
     } catch (e) {
       const m = String(e.message || e);
@@ -143,15 +147,15 @@
 
   function render() {
     if (S.me.role === 'модель') {
-      const mt = [['tasks', 'Задачи'], ['light', 'Свет'], ['phone', 'Телефон'], ['rules', 'Правила']];
-      $app.innerHTML = `<div class="tabs">${mt.map(([k, t]) => `<button data-mtab="${k}" class="${S.mtab === k ? 'on' : ''}">${t}</button>`).join('')}</div>` +
+      const mt = [['tasks', 'Задачи', 'camera'], ['light', 'Свет', 'sun'], ['phone', 'Камера', 'phone'], ['rules', 'Правила', 'checklist']];
+      $app.innerHTML = `<div class="tabs">${mt.map(([k, t, ic]) => `<button data-mtab="${k}" class="${S.mtab === k ? 'on' : ''}">${I(ic, 18)}<span>${t}</span></button>`).join('')}</div>` +
         (S.mtab === 'tasks' ? modelView(S.requests, true) : guideView(S.mtab));
       return;
     }
-    const tabs = [['new', 'Заявка'], ['custom', 'Кастом'], ['list', 'Заявки'], ['preview', 'Кабинет'], ['guide', 'Гайд']];
-    let h = `<div class="tabs">${tabs.map(([k, t]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+    const tabs = [['new', 'Заявка', 'plus'], ['custom', 'Кастом', 'dollar'], ['list', 'Заявки', 'list'], ['preview', 'Кабинет', 'eye'], ['guide', 'Гайд', 'book']];
+    let h = `<div class="tabs">${tabs.map(([k, t, ic]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${I(ic, 18)}<span>${t}</span></button>`).join('')}</div>`;
     if (S.tab !== 'preview' && S.tab !== 'guide') h += deptPicker();
-    if (S.tab === 'guide') h += `<div class="chips" style="margin-bottom:12px">${[['light', 'Свет'], ['phone', 'Телефон'], ['rules', 'Правила']].map(([k, t]) => `<button class="chip ${S.gsub === k ? 'on' : ''}" data-gsub="${k}">${t}</button>`).join('')}</div>` + guideView(S.gsub);
+    if (S.tab === 'guide') h += `<div class="chips" style="margin-bottom:12px">${[['light', 'Свет', 'sun'], ['phone', 'Камера', 'phone'], ['rules', 'Правила', 'checklist']].map(([k, t, ic]) => `<button class="chip ${S.gsub === k ? 'on' : ''}" data-gsub="${k}">${I(ic, 15)} ${t}</button>`).join('')}</div>` + guideView(S.gsub);
     if (S.tab === 'new') h += newForm();
     if (S.tab === 'custom') h += customForm();
     if (S.tab === 'list') h += listView();
@@ -164,10 +168,10 @@
     const ds = deptsAllowed();
     if (ds.length === 1) {
       const d = D.DEPTS[ds[0]];
-      return `<div class="box"><div class="lbl">Твой отдел</div><b>${esc(d ? d.label + ' · ' + d.name : ds[0])}</b></div>`;
+      return `<div class="box"><div class="lbl">Твой отдел</div><div class="deptline">${DI(ds[0], 20)}<b>${esc(d ? d.label + ' · ' + d.name : ds[0])}</b></div></div>`;
     }
     return `<div class="box"><div class="lbl">Отдел</div><div class="chips">${ds.map(k =>
-      `<button class="chip ${S.dept === k ? 'on' : ''}" data-dept="${k}">${esc(D.DEPTS[k].label)}</button>`).join('')}</div>
+      `<button class="chip ${S.dept === k ? 'on' : ''}" data-dept="${k}">${DI(k, 15)} ${esc(D.DEPTS[k].label)}</button>`).join('')}</div>
       <div class="muted" style="margin-top:6px">${esc(D.DEPTS[S.dept].about)}</div></div>`;
   }
 
@@ -197,7 +201,7 @@
       <div class="lbl">Бриф</div><textarea data-f="brief" placeholder="Образ, настроение, важные детали">${esc(f.brief)}</textarea>
       <div class="lbl">Референсы</div><input type="text" data-f="refs" value="${esc(f.refs)}" placeholder="Ссылки через пробел">
     </div>
-    ${sel.length ? `<div class="sec">👁 Так увидит модель</div>` + card({ id: 'новая', dept: S.dept, model: f.model || 'модель', status: 'Новая',
+    ${sel.length ? `<div class="sec">${I('eye', 14)} Так увидит модель</div>` + card({ id: 'новая', dept: S.dept, model: f.model || 'модель', status: 'Новая',
       codes: sel.map(k => k + '×' + f.codes[k]).join(', '), deadline: f.deadline, brief: f.brief, refs: f.refs, custom: false }, { model: true, editable: false, preview: true }) : ''}
     <button class="btn" data-act="send" ${f.model && sel.length ? '' : 'disabled'}>Отправить модели${sel.length ? ' · ' + sel.length + ' код.' : ''}</button>`;
   }
@@ -233,13 +237,13 @@
       <select data-filter="model"><option value="">Все модели</option>${S.models.map(m => `<option ${S.filter.model === m.name ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
       <select data-filter="status">${opts.map(([v, t]) => `<option value="${esc(v)}" ${S.filter.status === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
     </div>
-    ${rows.map(r => card(r, { staff: true })).join('') || '<div class="empty">Заявок нет</div>'}`;
+    ${rows.map(r => card(r, { staff: true })).join('') || `<div class="empty">${I('list', 28)}<div>Заявок нет</div></div>`}`;
   }
 
   /* ---------- превью кабинета ---------- */
   function previewView() {
     return `<div class="box"><div class="lbl">Чей кабинет открыть</div>${modelChips(S.preview, 'pmodel')}</div>
-      ${S.preview ? `<div class="banner">👁 Так кабинет видит ${esc(S.preview)}. Кнопки статуса здесь не нажимаются.</div>` + modelView(S.requests, false, S.preview) : ''}`;
+      ${S.preview ? `<div class="banner">${I('eye', 16)} Так кабинет видит ${esc(S.preview)}. Кнопки статуса здесь не нажимаются.</div>` + modelView(S.requests, false, S.preview) : ''}`;
   }
 
   /* ---------- кабинет модели ---------- */
@@ -250,14 +254,14 @@
       .sort((a, b) => (b.custom - a.custom) || String(a.deadline || '9').localeCompare(String(b.deadline || '9')));
     const done = reqs.filter(r => r.status === 'Загружено' && String(r.updated).slice(0, 10) >= weekAgo);
     const cnt = s => reqs.filter(r => r.status === s).length;
-    return `<div class="hello">Привет, ${esc(nm)} 👋</div>
+    return `<div class="hello"><span class="muted">Кабинет</span>${esc(nm)}</div>
       <div class="stats">
-        <div class="stat"><b>${cnt('Новая')}</b><span>новых</span></div>
-        <div class="stat"><b>${cnt('В работе') + cnt('Снято')}</b><span>в работе</span></div>
-        <div class="stat"><b>${done.length}</b><span>загружено за 7 дней</span></div>
+        <div class="stat">${I('spark', 16)}<b>${cnt('Новая')}</b><span>новых</span></div>
+        <div class="stat">${I('camera', 16)}<b>${cnt('В работе') + cnt('Снято')}</b><span>в работе</span></div>
+        <div class="stat">${I('upload', 16)}<b>${done.length}</b><span>загружено за 7 дней</span></div>
       </div>
       <div class="sec">Нужно снять</div>
-      ${active.map(r => card(r, { model: true, editable })).join('') || '<div class="empty">Новых задач нет. Отдыхай ✨</div>'}
+      ${active.map(r => card(r, { model: true, editable })).join('') || `<div class="empty">${I('spark', 28)}<div>Новых задач нет</div></div>`}
       ${done.length ? `<div class="sec">Готово за неделю</div>${done.map(r => card(r, { model: true, editable })).join('')}` : ''}`;
   }
 
@@ -267,7 +271,7 @@
     const codes = parseCodes(r.codes);
     let h = `<div class="card s-${STATUS[r.status] || 'new'} ${r.custom ? 'custom' : ''}">
       <div class="head"><div>
-        <div>${r.custom ? '<span class="tag hot">🔥 КАСТОМ</span>' : ''}<span class="tag">${esc((D.DEPTS[r.dept] || {}).label || r.dept)}</span><span class="tag">${esc(r.id)}</span></div>
+        <div>${r.custom ? `<span class="tag hot">${I('dollar', 13)} Кастом</span>` : ''}<span class="tag">${DI(r.dept, 13)} ${esc((D.DEPTS[r.dept] || {}).label || r.dept)}</span><span class="tag">${esc(r.id)}</span></div>
         <div class="title">${o.staff ? esc(r.model) + ' · ' : ''}${r.custom ? esc(r.format || 'Кастом') : esc(codes.map(c => c.code + (c.qty > 1 ? '×' + c.qty : '')).join(', '))}</div>
         <div class="meta">${r.deadline ? `Срок: <span class="due ${late ? 'late' : ''}">${fmtDay(r.deadline)}${late ? ' · просрочено' : ''}</span>` : 'Без срока'}</div>
       </div><span class="pill s-${STATUS[r.status] || 'new'}">${esc(r.status)}</span></div>`;
@@ -282,7 +286,7 @@
         if (!k) { h += `<div class="task"><div class="name"><b>${esc(c.code)}</b> × ${c.qty}</div></div>`; return; }
         h += `<div class="task"><div class="name"><b>${esc(k.code)}</b> ${esc(k.title)} <span class="lvl ${esc(k.level)}">${esc(k.level)}</span>${c.qty > 1 ? ' × ' + c.qty : ''}</div>
           <div class="what">${esc(k.what)} <span class="muted">· ${esc(k.qty)}</span></div>
-          <button class="howbtn" data-howto="${esc(k.code)}">📸 Как снять${hasRefs(k) ? ' · референсы' : ''}</button>
+          <button class="howbtn" data-howto="${esc(k.code)}">${I('camera', 15)} Как снять${hasRefs(k) ? ' · референсы' : ''}</button>
         </div>`;
       });
     }
@@ -290,7 +294,7 @@
     if (r.refs) h += `<div class="refs" style="margin-top:8px"><span class="muted">Референсы:</span><br>${links(r.refs)}</div>`;
 
     if (o.model && !o.preview) {
-      h += `<div class="sbtns">${MODEL_STEPS.map(s => `<button ${o.editable ? `data-st="${esc(s)}" data-id="${esc(r.id)}"` : 'disabled'} class="${r.status === s ? 'on' : ''}">${s}</button>`).join('')}</div>`;
+      h += `<div class="sbtns">${MODEL_STEPS.map(s => `<button ${o.editable ? `data-st="${esc(s)}" data-id="${esc(r.id)}"` : 'disabled'} class="${r.status === s ? 'on' : ''}">${I({ 'В работе': 'camera', 'Снято': 'check', 'Загружено': 'upload' }[s], 16)}<span>${s}</span></button>`).join('')}</div>`;
     } else if (o.staff) {
       h += `<div class="toolbar" style="margin:10px 0 0"><span class="muted">Статус</span>
         <select data-setst="${esc(r.id)}">${Object.keys(STATUS).map(s => `<option ${s === r.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>`;
@@ -312,17 +316,17 @@
       const rows = S.os === 'ios' ? G.IOS : G.AND;
       return `<div class="box"><div class="chips">${[['ios', 'iPhone'], ['and', 'Android']].map(([k, t]) => `<button class="chip ${S.os === k ? 'on' : ''}" data-os="${k}">${t}</button>`).join('')}</div>
         <div class="set">${rows.map(r => `<div class="setrow"><div class="muted">${esc(r[0])}</div><b>${esc(r[1])}</b><div class="why">${esc(r[2])}</div></div>`).join('')}</div></div>
-        <div class="box"><h3>🎙 Звук</h3><ul class="steps">${li(G.SND)}</ul></div>
-        <div class="box"><h3>📐 Форматы</h3><div class="set">${G.FMT.map(r => `<div class="setrow"><div class="muted">${esc(r[0])}</div><b>${esc(r[1])}</b><div class="why">${esc(r[2])}</div></div>`).join('')}</div></div>`;
+        <div class="box"><h3>${I('mic')} Звук</h3><ul class="steps">${li(G.SND)}</ul></div>
+        <div class="box"><h3>${I('ratio')} Форматы</h3><div class="set">${G.FMT.map(r => `<div class="setrow"><div class="muted">${esc(r[0])}</div><b>${esc(r[1])}</b><div class="why">${esc(r[2])}</div></div>`).join('')}</div></div>`;
     }
     let ticks = {};
     try { ticks = JSON.parse(localStorage.getItem('cs-pre') || '{}'); } catch (e) { /* пусто */ }
-    return `<div class="box"><h3>✅ Перед съёмкой</h3>${G.PRE.map((x, i) => `<label class="tick"><input type="checkbox" data-pre="${i}" ${ticks[i] ? 'checked' : ''}> ${esc(x)}</label>`).join('')}
+    return `<div class="box"><h3>${I('checklist')} Перед съёмкой</h3>${G.PRE.map((x, i) => `<label class="tick"><input type="checkbox" data-pre="${i}" ${ticks[i] ? 'checked' : ''}> ${esc(x)}</label>`).join('')}
         <button class="linkbtn" data-preclear="1">Сбросить галочки</button></div>
-      <div class="box"><h3>🎬 Во время съёмки</h3><ul class="steps">${li(G.DUR)}</ul></div>
-      <div class="box"><h3>📤 После съёмки</h3><ul class="steps">${li(G.AFT)}</ul></div>
-      <div class="box"><h3>⛔ Никогда в кадре</h3><ul class="steps">${li(G.NEV)}</ul></div>
-      <div class="box"><h3>Как не надо → как надо</h3>${G.PAIRS.map(p => `<div class="pair"><div class="bad">✗ ${esc(p[0])}</div><div class="good">✓ ${esc(p[1])}</div></div>`).join('')}</div>`;
+      <div class="box"><h3>${I('video')} Во время съёмки</h3><ul class="steps">${li(G.DUR)}</ul></div>
+      <div class="box"><h3>${I('upload')} После съёмки</h3><ul class="steps">${li(G.AFT)}</ul></div>
+      <div class="box"><h3>${I('ban')} Никогда в кадре</h3><ul class="steps">${li(G.NEV)}</ul></div>
+      <div class="box"><h3>${I('arrow')} Как не надо → как надо</h3>${G.PAIRS.map(p => `<div class="pair"><div class="bad">✗ ${esc(p[0])}</div><div class="good">✓ ${esc(p[1])}</div></div>`).join('')}</div>`;
   }
 
   /* ---------- события ---------- */
