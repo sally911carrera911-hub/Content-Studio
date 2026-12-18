@@ -17,7 +17,7 @@ const SHEETS = {
 };
 
 const REQ_HEAD = ['ID', 'Создана', 'Отдел', 'Модель', 'Коды', 'Срок', 'Бриф', 'Референсы',
-  'Кастом', 'Ник фана', 'Формат', 'Уровень', 'Сумма', 'Статус', 'Обновлена', 'Автор', 'Уведомлено', 'Ступени', 'Локация'];
+  'Кастом', 'Ник фана', 'Формат', 'Уровень', 'Сумма', 'Статус', 'Обновлена', 'Автор', 'Уведомлено', 'Ступени', 'Локация', 'Объём', 'Образ', 'Имя для обращения', 'Не делать'];
 const PEOPLE_HEAD = ['Telegram ID', 'Имя', 'Роль', 'Отдел', 'Модель'];
 const CATALOG_HEAD = ['Код', 'Отдел', 'Название', 'Уровень', 'Что снять', 'Количество', 'Как снять', 'Избегать', 'Свет', 'Референсы'];
 
@@ -195,7 +195,7 @@ function handleApi_(b) {
         // кабинет модели (или его превью для отдела): без отменённых и без суммы
         const model = me.role === 'модель' ? me.model : b.model;
         rows = rows.filter(r => r.model === model && r.status !== 'Отменена');
-        rows.forEach(r => delete r.price);
+        rows.forEach(r => { delete r.price; delete r.fan; });
         return { requests: rows };
       }
       const dept = me.role === 'отдел' ? me.dept : b.dept;
@@ -227,7 +227,7 @@ function createRequest_(me, b) {
     .filter(c => c && c.code && String(c.code).indexOf(dept + '-') === 0)
     .map(c => c.code + '×' + Math.max(1, Math.min(99, parseInt(c.qty, 10) || 1))).join(', ');
   if (!custom && !codes) throw new Error('Выбери хотя бы один код своего отдела');
-  if (custom && !String(b.brief || '').trim()) throw new Error('Опиши кастом в брифе');
+  if (custom && !String(b.brief || '').trim()) throw new Error('Опиши, что происходит в кастоме');
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -244,7 +244,9 @@ function createRequest_(me, b) {
       format: custom ? clip_(b.format, 30) : '', level: custom ? clip_(b.level, 30) : '',
       price: custom ? clip_(b.price, 30) : '', status: 'Новая', updated: now,
       author: me.name + ' (' + me.id + ')', notified: 'да',
-      stages: set ? '{}' : '', location: set ? clip_(b.location || set.location, 60) : '',
+      stages: set ? '{}' : '', location: set ? clip_(b.location || set.location, 60) : custom ? clip_(b.location, 60) : '',
+      volume: custom ? clip_(b.volume, 60) : '', look: custom ? clip_(b.look, 300) : '',
+      callname: custom ? clip_(b.callname, 60) : '', avoid: custom ? clip_(b.avoid, 600) : '',
     };
     sh.appendRow(toRow_(req));
   } finally {
@@ -352,7 +354,7 @@ function notifyModel_(r, statusOnly) {
   } else {
     text = (r.custom ? '🔥 <b>Кастом</b> ' : '📸 <b>Новая заявка</b> ') + r.id + ' от ' + r.dept +
       (r.codes ? '\n' + esc_(r.codes) + setLine_(r) : '') +
-      (r.custom && r.format ? '\nФормат: ' + esc_(r.format) + (r.level ? ', ' + esc_(r.level) : '') : '') +
+      (r.custom && r.format ? '\n' + esc_(r.format) + (r.volume ? ', ' + esc_(r.volume) : '') + (r.callname ? '\nОбращение: ' + esc_(r.callname) : '') : '') +
       (r.deadline ? '\nСрок: ' + fmtDate_(r.deadline, 'dd.MM') : '') +
       (r.brief ? '\n\n' + esc_(clip_(r.brief, 300)) : '');
   }
@@ -413,7 +415,8 @@ function readRequests_() {
 
 function fromRow_(row) {
   const k = ['id', 'created', 'dept', 'model', 'codes', 'deadline', 'brief', 'refs', 'custom', 'fan',
-    'format', 'level', 'price', 'status', 'updated', 'author', 'notified', 'stages', 'location'];
+    'format', 'level', 'price', 'status', 'updated', 'author', 'notified', 'stages', 'location',
+    'volume', 'look', 'callname', 'avoid'];
   const o = {};
   k.forEach((key, i) => { o[key] = row[i] instanceof Date ? row[i] : (row[i] === undefined ? '' : String(row[i])); });
   if (!o.status) o.status = 'Новая';
@@ -422,7 +425,8 @@ function fromRow_(row) {
 
 function toRow_(r) {
   return [r.id, r.created, r.dept, r.model, r.codes, r.deadline, r.brief, r.refs, r.custom, r.fan,
-    r.format, r.level, r.price, r.status, r.updated, r.author, r.notified, r.stages || '', r.location || ''];
+    r.format, r.level, r.price, r.status, r.updated, r.author, r.notified, r.stages || '', r.location || '',
+    r.volume || '', r.look || '', r.callname || '', r.avoid || ''];
 }
 
 function readCatalog_() {
