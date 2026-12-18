@@ -439,7 +439,7 @@ function fmtDate_(d, f) {
   if (!(d instanceof Date)) return d ? String(d) : '';
   return Utilities.formatDate(d, Session.getScriptTimeZone(), f);
 }
-function toast_(msg) { try { SpreadsheetApp.getActive().toast(msg, 'Контент-бот', 10); } catch (e) { console.log(msg); } }
+function toast_(msg) { console.log(msg); try { SpreadsheetApp.getActive().toast(msg, 'Контент-бот', 10); } catch (e) { /* запуск из редактора */ } }
 function ensureSheet_(ss, name, head) {
   let sh = ss.getSheetByName(name);
   if (!sh) sh = ss.insertSheet(name);
