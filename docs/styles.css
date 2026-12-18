@@ -211,3 +211,15 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#8
 .lbl .opt{text-transform:none;letter-spacing:0;font-weight:400;margin-left:6px}
 .howdl.cust{margin-top:12px;padding:12px;background:var(--bg2);border:1px solid var(--line);border-radius:12px}
 .howdl.cust b{color:var(--tx)}
+
+/* Отделы */
+.mono{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:9px;border:1px solid var(--line2);font-weight:800;font-size:14px;color:var(--tx);background:var(--card2)}
+.deps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.dep{display:flex;align-items:center;gap:8px;border:1px solid var(--line2);background:transparent;border-radius:14px;padding:8px;cursor:pointer;text-align:left;color:var(--tx2)}
+.dep b{display:block;font-size:12px;letter-spacing:.08em;color:var(--tx)}
+.dep small{display:block;font-size:11px;color:var(--hint)}
+.dep.on{background:var(--tx);border-color:var(--tx)}
+.dep.on b,.dep.on small{color:var(--bg)}
+.dep.on .mono{background:var(--bg);color:var(--tx);border-color:var(--bg)}
+.deptline{display:flex;align-items:center;gap:10px}
+.av{font-weight:800;font-size:13px}

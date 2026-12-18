@@ -346,7 +346,14 @@ window.DEFAULT_DATA = {
    "how": "Свет спереди",
    "avoid": "Откровенные образы",
    "light": "ring"
-  }
+  },
+  {"code":"FS-01","dept":"FS","title":"Пост на стену Fansly","level":"SFW","what":"Селфи или образ дня для стены Fansly.","qty":"5–8 кадров","how":"Дневной свет у окна","avoid":"Те же кадры, что ушли на OF","light":"win"},
+  {"code":"FS-02","dept":"FS","title":"Тизер к рассылке Fansly","level":"Teasing","what":"Короткий фрагмент для анонса рассылки, обрывается на интересном.","qty":"10–20 сек или 2–3 фото","how":"Как в основном контенте","avoid":"Показывать главное","light":"two"},
+  {"code":"OT-01","dept":"OT","title":"Задача по брифу","level":"SFW","what":"Всё, что не подходит под другие коды. Подробности в брифе заявки.","qty":"По брифу","how":"По брифу","avoid":"Начинать без брифа: уточни у отдела","light":"win"},
+  {"code":"TV-01","dept":"TV","title":"Видео для OFTV","level":"SFW","what":"Горизонтальное видео по сценарию: влог, интервью, челлендж.","qty":"3–10 мин","how":"Горизонтально 16:9, свет спереди","avoid":"Откровенные образы: OFTV только SFW","light":"ring"},
+  {"code":"TV-02","dept":"TV","title":"Разговорное видео","level":"SFW","what":"Говорящая голова по вопросам из заявки.","qty":"5–15 мин","how":"Горизонтально, тихая комната","avoid":"Читать с экрана","light":"ring"},
+  {"code":"YT-01","dept":"YT","title":"Shorts","level":"SFW","what":"Вертикальный ролик по тренду или сценарию из заявки.","qty":"15–60 сек","how":"Вертикально 9:16, свет спереди","avoid":"Откровенные образы, упоминание OF","light":"ring"},
+  {"code":"YT-02","dept":"YT","title":"Влог","level":"SFW","what":"Горизонтальный влог: день, поездка, сборы.","qty":"5–15 мин","how":"Горизонтально, естественный свет","avoid":"Адрес, номера машин, вид из окна","light":"street"}
  ],
  "LIGHT": {
   "win": {
@@ -571,3 +578,22 @@ window.DEFAULT_DATA.ELEMENTS = [
   "avoid": "Повтор кадров из трипвайеров"
  }
 ];
+
+// Отделы и разделы
+window.DEFAULT_DATA.DEPARTMENTS = {
+ SALES: { mono: "S", name: "Продажи", icon: "dollar", sections: ["DM"] },
+ BRAND: { mono: "B", name: "Бренд", icon: "spark", sections: ["OF", "FS", "VIP", "OT"] },
+ TRAFFIC: { mono: "T", name: "Трафик", icon: "up", sections: ["IG", "TT", "RD", "TH", "TV", "YT"] }
+};
+Object.assign(window.DEFAULT_DATA.DEPTS, {
+ OF: { label: "OnlyFans", name: "Страница OnlyFans", about: "Посты на стену, welcome-сообщение, тизеры к рассылкам." },
+ FS: { label: "Fansly", name: "Страница Fansly", about: "Посты и тизеры для страницы Fansly." },
+ VIP: { label: "VIP", name: "Платный контент", about: "Платные посты, рассылки и контент для платной страницы." },
+ OT: { label: "Другое", name: "Другое", about: "Задачи бренда, которые не подходят под другие разделы." },
+ IG: { label: "Inst", name: "Instagram", about: "Reels, сторис, посты. Только SFW, по правилам платформы." },
+ TT: { label: "TikTok", name: "TikTok", about: "Тренды и говорящая голова. Только SFW, по правилам платформы." },
+ RD: { label: "Reddit", name: "Reddit", about: "Фото и видео под сабреддиты. Всегда по правилам конкретного саба." },
+ TH: { label: "Threads", name: "Threads", about: "Лайфстайл и общение. Только SFW." },
+ TV: { label: "OFTV", name: "OFTV", about: "Горизонтальные SFW-видео для OFTV: влоги, интервью, челленджи." },
+ YT: { label: "YouTube", name: "YouTube", about: "Shorts и влоги. Только SFW." }
+});

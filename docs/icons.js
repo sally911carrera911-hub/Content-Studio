@@ -31,10 +31,13 @@
     close: '<path d="m6 6 12 12M18 6 6 18"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+    tv: '<rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M8 21h8M12 17v4"/>',
+    play: '<rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10 9.2 5 2.8-5 2.8z" fill="currentColor"/>',
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   };
   // Иконка направления по коду отдела
-  const DEPT = { DM: 'chat', OF: 'heart', VIP: 'crown', RD: 'up', TH: 'at', IG: 'aperture', TT: 'music' };
+  const DEPT = { DM: 'chat', OF: 'heart', FS: 'star', VIP: 'crown', OT: 'grid', RD: 'up', TH: 'at', IG: 'aperture', TT: 'music', TV: 'tv', YT: 'play' };
   window.ICON = function (name, size) {
     const s = size || 18;
     return `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;

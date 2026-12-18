@@ -71,7 +71,17 @@
     return set && set.base ? sortStages(S.elements.filter(e => e.set === set.base)) : [];
   }
   function sortStages(a) { return a.slice().sort((x, y) => STAGES.indexOf(x.stage) - STAGES.indexOf(y.stage)); }
-  function deptsAllowed() { return S.me.role === 'админ' ? Object.keys(D.DEPTS) : [S.me.dept]; }
+  const DEPS = D.DEPARTMENTS;
+  function depOf(section) { return Object.keys(DEPS).find(k => DEPS[k].sections.indexOf(section) >= 0) || ''; }
+  /** Разделы, доступные человеку (сервер присылает их в me.sections). */
+  function deptsAllowed() {
+    if (S.me.sections && S.me.sections.length) return S.me.sections;
+    if (S.me.role === 'админ') return Object.keys(D.DEPTS);
+    return DEPS[S.me.dept] ? DEPS[S.me.dept].sections : [S.me.dept];
+  }
+  function depsAllowed() { return Object.keys(DEPS).filter(k => DEPS[k].sections.some(x => deptsAllowed().indexOf(x) >= 0)); }
+  function sectionsIn(dep) { return DEPS[dep].sections.filter(x => deptsAllowed().indexOf(x) >= 0); }
+  const MONO = dep => `<span class="mono">${esc(DEPS[dep].mono)}</span>`;
   function links(s) {
     return String(s || '').split(/[\s,]+/).filter(Boolean).map(u => /^https?:\/\//i.test(u)
       ? `<a href="${esc(u)}" data-link="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40))}</a>` : esc(u)).join('<br>');
@@ -151,9 +161,11 @@
       if (r.catalog && r.catalog.length) S.catalog = r.catalog;
       if (r.sets && r.sets.length) S.sets = r.sets;
       if (r.elements && r.elements.length) S.elements = r.elements;
-      S.dept = deptsAllowed()[0];
+      S.department = depsAllowed()[0];
+      S.dept = sectionsIn(S.department)[0];
       S.tab = S.me.role === 'модель' ? 'model' : 'new';
-      document.getElementById('who').innerHTML = `<span class="av">${I(S.me.role === 'модель' ? 'camera' : S.me.role === 'админ' ? 'crown' : 'user', 15)}</span><span>${esc(S.me.name)}<small>${esc(S.me.role === 'модель' ? 'модель' : S.me.role === 'админ' ? 'админ' : 'отдел ' + S.me.dept)}</small></span>`;
+      const dep0 = S.me.role === 'отдел' ? depsAllowed()[0] : '';
+      document.getElementById('who').innerHTML = `<span class="av">${dep0 ? esc(DEPS[dep0].mono) : I(S.me.role === 'модель' ? 'camera' : 'crown', 15)}</span><span>${esc(S.me.name)}<small>${esc(S.me.role === 'модель' ? 'модель' : S.me.role === 'админ' ? 'админ' : dep0)}</small></span>`;
       await load();
     } catch (e) {
       const m = String(e.message || e);
@@ -169,7 +181,7 @@
   async function load() {
     try {
       if (S.me.role === 'модель') S.requests = (await call('list')).requests;
-      else if (S.tab === 'list') S.requests = (await call('list', { dept: S.dept })).requests;
+      else if (S.tab === 'list') S.requests = (await call('list', { dept: S.dept, department: S.department })).requests;
       else if (S.tab === 'preview' && S.preview) S.requests = (await call('list', { model: S.preview })).requests;
     } catch (e) { toast(e.message, true); }
     render();
@@ -182,9 +194,12 @@
         (S.mtab === 'tasks' ? modelView(S.requests, true) : guideView(S.mtab));
       return;
     }
-    const tabs = [['new', 'Заявка', 'plus'], ['custom', 'Кастом', 'dollar'], ['list', 'Заявки', 'list'], ['preview', 'Кабинет', 'eye'], ['guide', 'Гайд', 'book']];
+    const tabs = [['new', 'Заявка', 'plus'], ['custom', 'Кастом', 'dollar'], ['list', 'Заявки', 'list'], ['preview', 'Кабинет', 'eye'], ['guide', 'Гайд', 'book']]
+      .filter(t => t[0] !== 'custom' || deptsAllowed().indexOf('DM') >= 0);
     let h = `<div class="tabs">${tabs.map(([k, t, ic]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${I(ic, 18)}<span>${t}</span></button>`).join('')}</div>`;
-    if (S.tab !== 'preview' && S.tab !== 'guide') h += deptPicker();
+    if (S.tab === 'custom') S.dept = 'DM';
+    else if (S.tab !== 'list' && !S.dept) S.dept = sectionsIn(S.department)[0];
+    if (S.tab !== 'preview' && S.tab !== 'guide' && S.tab !== 'custom') h += deptPicker(S.tab === 'list');
     if (S.tab === 'guide') h += `<div class="chips" style="margin-bottom:12px">${[['light', 'Свет', 'sun'], ['phone', 'Камера', 'phone'], ['rules', 'Правила', 'checklist']].map(([k, t, ic]) => `<button class="chip ${S.gsub === k ? 'on' : ''}" data-gsub="${k}">${I(ic, 15)} ${t}</button>`).join('')}</div>` + guideView(S.gsub);
     if (S.tab === 'new') h += newForm();
     if (S.tab === 'custom') h += customForm();
@@ -194,15 +209,17 @@
   }
 
   /* ---------- отдел ---------- */
-  function deptPicker() {
-    const ds = deptsAllowed();
-    if (ds.length === 1) {
-      const d = D.DEPTS[ds[0]];
-      return `<div class="box"><div class="lbl">Твой отдел</div><div class="deptline">${DI(ds[0], 20)}<b>${esc(d ? d.label + ' · ' + d.name : ds[0])}</b></div></div>`;
-    }
-    return `<div class="box"><div class="lbl">Отдел</div><div class="chips">${ds.map(k =>
-      `<button class="chip ${S.dept === k ? 'on' : ''}" data-dept="${k}">${DI(k, 15)} ${esc(D.DEPTS[k].label)}</button>`).join('')}</div>
-      <div class="muted" style="margin-top:6px">${esc(D.DEPTS[S.dept].about)}</div></div>`;
+  function deptPicker(allowAll) {
+    const deps = depsAllowed();
+    const secs = sectionsIn(S.department);
+    const dep = DEPS[S.department];
+    const depRow = deps.length > 1
+      ? `<div class="deps">${deps.map(k => `<button class="dep ${S.department === k ? 'on' : ''}" data-dep="${k}">${MONO(k)}<span><b>${k}</b><small>${esc(DEPS[k].name)}</small></span></button>`).join('')}</div>`
+      : `<div class="deptline">${MONO(S.department)}<span><b>${S.department}</b> <span class="muted">· ${esc(dep.name)}</span></span></div>`;
+    const opts = allowAll && secs.length > 1 ? ['', ...secs] : secs;
+    const secRow = opts.length > 1 ? `<div class="lbl">Раздел</div><div class="chips">${opts.map(k => `<button class="chip ${S.dept === k ? 'on' : ''}" data-dept="${k || '*'}">${k ? DI(k, 15) + ' ' + esc(D.DEPTS[k].label) : 'Все разделы'}</button>`).join('')}</div>` : '';
+    const about = S.dept && D.DEPTS[S.dept] ? `<div class="muted" style="margin-top:8px">${esc(D.DEPTS[S.dept].about)}</div>` : '';
+    return `<div class="box"><div class="lbl">Отдел</div>${depRow}${secRow}${about}</div>`;
   }
 
   function modelChips(sel, attr) {
@@ -478,7 +495,8 @@
       return;
     }
     if (d.tab) { S.tab = d.tab; render(); if (d.tab === 'list' || d.tab === 'preview') load(); return; }
-    if (d.dept) { S.dept = d.dept; render(); if (S.tab === 'list') load(); return; }
+    if (d.dep) { S.department = d.dep; S.dept = S.tab === 'list' ? '' : sectionsIn(d.dep)[0]; render(); if (S.tab === 'list') load(); return; }
+    if (d.dept) { S.dept = d.dept === '*' ? '' : d.dept; render(); if (S.tab === 'list') load(); return; }
     if (d.fmodel !== undefined) { S.form.model = d.fmodel; render(); return; }
     if (d.cmodel !== undefined) { S.custom.model = d.cmodel; render(); return; }
     if (d.cformat) { S.custom.format = d.cformat; render(); return; }
@@ -561,7 +579,7 @@
         Object.assign(S.form, { codes: {}, deadline: plusDays(2), brief: '', refs: '' });
       } else {
         const c = S.custom;
-        r = await call('custom', Object.assign({ dept: S.dept }, c));
+        r = await call('custom', Object.assign({}, c, { dept: 'DM' }));
         S.custom = newCustom(c.model);
       }
       toast('Заявка ' + r.request.id + ' отправлена модели');
@@ -575,8 +593,9 @@
     role: qs.get('as') || 'admin',
     people: {
       admin: { id: '1', name: 'Sally', role: 'админ', dept: '', model: '' },
-      dm: { id: '2', name: 'Отдел продаж', role: 'отдел', dept: 'DM', model: '' },
-      rd: { id: '3', name: 'Моника', role: 'отдел', dept: 'RD', model: '' },
+      sales: { id: '2', name: 'Отдел продаж', role: 'отдел', dept: 'SALES', model: '' },
+      brand: { id: '4', name: 'Бренд', role: 'отдел', dept: 'BRAND', model: '' },
+      traffic: { id: '3', name: 'Моника', role: 'отдел', dept: 'TRAFFIC', model: '' },
       vena: { id: '10', name: 'Вена', role: 'модель', dept: '', model: 'Вена' },
       milan: { id: '11', name: 'Милан', role: 'модель', dept: '', model: 'Милан' },
     },
@@ -600,11 +619,12 @@
       let rows = this.db();
       const strip = a => a.map(r => { const x = Object.assign({}, r); delete x.price; delete x.fan; return x; });
       if (action === 'custom' && !String(p.brief || '').trim()) throw new Error('Опиши, что происходит в кастоме');
-      if (action === 'me') return { me, models: staff ? [{ name: 'Вена', hasTelegram: true }, { name: 'Милан', hasTelegram: true }] : [], catalog: D.CATALOG, sets: D.SETS, elements: D.ELEMENTS };
+      if (action === 'me') return { me: Object.assign({}, me, { sections: staff ? (me.role === 'отдел' ? DEPS[me.dept].sections : Object.keys(D.DEPTS)) : [] }), models: staff ? [{ name: 'Вена', hasTelegram: true }, { name: 'Милан', hasTelegram: true }] : [], catalog: D.CATALOG, sets: D.SETS, elements: D.ELEMENTS };
       if (action === 'list') {
         if (!staff || p.model) return { requests: strip(rows.filter(r => r.model === (staff ? p.model : me.model) && r.status !== 'Отменена')) };
-        const dept = me.role === 'отдел' ? me.dept : p.dept;
-        return { requests: rows.filter(r => !dept || r.dept === dept) };
+        const allowed = me.role === 'отдел' ? DEPS[me.dept].sections : Object.keys(D.DEPTS);
+        const inDep = p.department ? DEPS[p.department].sections : allowed;
+        return { requests: rows.filter(r => allowed.indexOf(r.dept) >= 0 && (p.dept ? r.dept === p.dept : inDep.indexOf(r.dept) >= 0)) };
       }
       if (action === 'create' || action === 'custom') {
         const id = 'R-' + String(rows.reduce((m, r) => Math.max(m, +r.id.slice(2)), 0) + 1).padStart(4, '0');
@@ -638,7 +658,7 @@
     bar() {
       const el = document.getElementById('demo');
       el.hidden = false;
-      const roles = [['admin', 'Админ'], ['dm', 'Отдел DM'], ['rd', 'Отдел Reddit'], ['vena', 'Модель Вена'], ['milan', 'Модель Милан']];
+      const roles = [['admin', 'Админ'], ['sales', 'SALES'], ['brand', 'BRAND'], ['traffic', 'TRAFFIC'], ['vena', 'Модель Вена'], ['milan', 'Модель Милан']];
       el.innerHTML = '<b>Демо</b> · смотреть как: ' + roles.map(([k, t]) => `<button data-as="${k}" class="${this.role === k ? 'on' : ''}">${t}</button>`).join('') +
         ' <button data-reset="1">Сбросить данные</button>';
       el.addEventListener('click', e => {

@@ -25,7 +25,20 @@ const SETS_HEAD = ['ID сета', 'Отдел', 'Линейка', 'Подгру�
 const ELEMENTS_HEAD = ['ID сета', 'Ступень', 'Формат', 'Объём', 'Уровень', 'Описание', 'Свет/ракурс', 'Не делать'];
 const STAGES = ['Дразнилка', 'Трипвайер 1', 'Трипвайер 2', 'Основной', 'Апсейл', 'Даунсейл'];
 const LINES = ['База', 'Тематическое', 'Сезонное'];
-const DEPTS = ['DM', 'OF', 'VIP', 'RD', 'TH', 'IG', 'TT'];
+// Отделы и их разделы (раздел = префикс кода и столбец «Отдел» в заявках, каталоге и сетах)
+const DEPARTMENTS = {
+  SALES: ['DM'],
+  BRAND: ['OF', 'FS', 'VIP', 'OT'],
+  TRAFFIC: ['IG', 'TT', 'RD', 'TH', 'TV', 'YT'],
+};
+const DEPTS = [].concat.apply([], Object.keys(DEPARTMENTS).map(k => DEPARTMENTS[k]));
+/** Разделы, доступные человеку: админ — все, сотрудник — разделы своего отдела. */
+function sectionsOf_(p) {
+  if (p.role === 'админ') return DEPTS;
+  if (DEPARTMENTS[p.dept]) return DEPARTMENTS[p.dept];
+  return DEPTS.indexOf(p.dept) >= 0 ? [p.dept] : [];
+}
+function departmentOf_(section) { return Object.keys(DEPARTMENTS).find(k => DEPARTMENTS[k].indexOf(section) >= 0) || ''; }
 const ROLES = ['админ', 'отдел', 'модель'];
 const STATUSES = ['Новая', 'В работе', 'Снято', 'Загружено', 'Отменена'];
 const MODEL_STATUSES = ['В работе', 'Снято', 'Загружено'];
@@ -78,7 +91,7 @@ function setupSheets() {
   // Выпадающие списки, чтобы в таблице ничего не писать руками
   const list = (vals) => SpreadsheetApp.newDataValidation().requireValueInList(vals, true).setAllowInvalid(false).build();
   people.getRange('C2:C').setDataValidation(list(ROLES));
-  people.getRange('D2:D').setDataValidation(list(DEPTS));
+  people.getRange('D2:D').setDataValidation(list(Object.keys(DEPARTMENTS)));
   req.getRange('C2:C').setDataValidation(list(DEPTS));
   req.getRange('I2:I').setDataValidation(list(['да', '']));
   req.getRange('K2:K').setDataValidation(list(FORMATS));
@@ -182,7 +195,8 @@ function handleApi_(b) {
   switch (b.action) {
     case 'me':
       return {
-        me: { id: me.id, name: me.name || tgUser.first_name, role: me.role, dept: me.dept, model: me.model },
+        me: { id: me.id, name: me.name || tgUser.first_name, role: me.role, dept: me.dept, model: me.model,
+          department: DEPARTMENTS[me.dept] ? me.dept : departmentOf_(me.dept), sections: staff ? sectionsOf_(me) : [] },
         models: staff ? models_() : [],
         catalog: readCatalog_(),
         sets: readSets_(),
@@ -198,8 +212,10 @@ function handleApi_(b) {
         rows.forEach(r => { delete r.price; delete r.fan; });
         return { requests: rows };
       }
-      const dept = me.role === 'отдел' ? me.dept : b.dept;
-      if (dept) rows = rows.filter(r => r.dept === dept);
+      const allowed = sectionsOf_(me);
+      rows = rows.filter(r => allowed.indexOf(r.dept) >= 0);
+      if (b.dept) rows = rows.filter(r => r.dept === b.dept);
+      else if (b.department && DEPARTMENTS[b.department]) rows = rows.filter(r => DEPARTMENTS[b.department].indexOf(r.dept) >= 0);
       return { requests: rows };
     }
 
@@ -217,8 +233,8 @@ function handleApi_(b) {
 }
 
 function createRequest_(me, b) {
-  const dept = me.role === 'админ' ? b.dept : me.dept;
-  if (DEPTS.indexOf(dept) < 0) throw new Error('Выбери отдел');
+  const dept = b.dept;
+  if (sectionsOf_(me).indexOf(dept) < 0) throw new Error('Выбери раздел своего отдела');
   if (!models_().some(m => m.name === b.model)) throw new Error('Выбери модель');
   const custom = b.action === 'custom';
   const set = !custom && b.set ? readSets_().find(x => x.id === b.set && x.dept === dept) : null;
@@ -270,7 +286,7 @@ function setStatus_(me, id, status, stage) {
     if (me.role === 'модель') {
       if (r.model !== me.model) throw new Error('Это не твоя заявка');
       if (MODEL_STATUSES.indexOf(status) < 0) throw new Error('Этот статус ставит менеджер');
-    } else if (me.role === 'отдел' && r.dept !== me.dept) {
+    } else if (me.role === 'отдел' && sectionsOf_(me).indexOf(r.dept) < 0) {
       throw new Error('Заявка другого отдела');
     }
     r.updated = new Date();
@@ -364,7 +380,7 @@ function notifyModel_(r, statusOnly) {
 
 function notifyDept_(r, by) {
   const authorId = (String(r.author).match(/\((\d+)\)\s*$/) || [])[1];
-  const ids = people_().filter(p => p.id && p.role === 'отдел' && p.dept === r.dept).map(p => p.id);
+  const ids = people_().filter(p => p.id && p.role === 'отдел' && sectionsOf_(p).indexOf(r.dept) >= 0).map(p => p.id);
   if (authorId) ids.push(authorId);
   const uniq = ids.filter((x, i) => ids.indexOf(x) === i && x !== by.id);
   const text = (r.status === 'Загружено' ? '✅ ' : '🔄 ') + esc_(r.model) + ': заявка ' + r.id +
