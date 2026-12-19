@@ -243,15 +243,23 @@
     const inDept = S.sets.filter(x => x.dept === S.dept);
     const lines = (D.LINES || ['База', 'Тематическое', 'Сезонное']).filter(l => inDept.some(x => x.line === l));
     if (lines.indexOf(f.line) < 0) f.line = lines[0];
-    const subs = [...new Set(inDept.filter(x => x.line === f.line && x.sub).map(x => x.sub))];
-    const list = inDept.filter(x => x.line === f.line && (!f.sub || x.sub === f.sub));
+    const cats = catList(inDept);
+    const byCat = f.by === 'cat' && cats.length > 0;
+    if (byCat && !cats.some(c => c.name === f.cat)) f.cat = cats[0].name;
+    const subs = byCat ? [] : [...new Set(inDept.filter(x => x.line === f.line && x.sub).map(x => x.sub))];
+    const list = byCat ? inDept.filter(x => setCats(x).indexOf(f.cat) >= 0)
+      : inDept.filter(x => x.line === f.line && (!f.sub || x.sub === f.sub));
+    const curCat = byCat ? cats.find(c => c.name === f.cat) : null;
     const picked = pickedSets();
-    return `<div class="lbl">Линейка</div><div class="chips">${lines.map(l => `<button class="chip ${f.line === l ? 'on' : ''}" data-line="${esc(l)}">${esc(l)}</button>`).join('')}</div>
+    const toggle = cats.length ? `<div class="seg">${[['line', 'Линейки'], ['cat', 'Категории']].map(([k, t]) => `<button class="${(byCat ? 'cat' : 'line') === k ? 'on' : ''}" data-by="${k}">${t}</button>`).join('')}</div>` : '';
+    return toggle + (byCat
+      ? `<div class="lbl">Категория</div><div class="chips">${cats.map(c => `<button class="chip ${f.cat === c.name ? 'on' : ''}" data-cat="${esc(c.name)}">${esc(c.name)}</button>`).join('')}</div>${curCat && curCat.note ? `<div class="muted" style="margin-top:6px">${esc(curCat.note)}</div>` : ''}`
+      : `<div class="lbl">Линейка</div><div class="chips">${lines.map(l => `<button class="chip ${f.line === l ? 'on' : ''}" data-line="${esc(l)}">${esc(l)}</button>`).join('')}</div>`) + `
       ${subs.length ? `<div class="chips" style="margin-top:6px">${['', ...subs].map(x => `<button class="chip sm ${f.sub === x ? 'on' : ''}" data-sub="${esc(x)}">${esc(x || 'Все')}</button>`).join('')}</div>` : ''}
       <div class="lbl">Сет</div>
       <div class="codes">${list.map(x => `<div class="code ${f.sets[x.id] !== undefined ? 'on' : ''}" data-set="${esc(x.id)}">
           ${imgsOf(x.refs)[0] ? `<img class="cov" src="${esc(imgsOf(x.refs)[0])}" alt="" loading="lazy">` : ''}<span class="c">${esc(x.id)}</span>
-          <span class="t">${esc(x.title)}${x.sub ? ` <span class="lvl SFW">${esc(x.sub)}</span>` : ''}<small>${esc(x.look)}</small></span>
+          <span class="t">${esc(x.title)}${x.sub ? ` <span class="lvl SFW">${esc(x.sub)}</span>` : ''}${byCat ? ` <span class="lvl SFW">${esc(x.line)}</span>` : ''}<small>${esc(x.look)}</small>${setCats(x).length ? `<small class="cats">${setCats(x).map(esc).join(' · ')}</small>` : ''}</span>
           <button class="info" data-setinfo="${esc(x.id)}" title="Что входит в сет">?</button>
         </div>`).join('') || '<div class="muted">В этой линейке пока нет сетов. Добавь их в лист «Сеты».</div>'}</div>
       ${picked.length ? `<div class="lbl">Выбрано: ${picked.length} · локация для каждого</div>
@@ -260,6 +268,17 @@
         return `<div class="pk"><div class="pkh"><span class="c">${esc(set.id)}</span> ${esc(set.title)}<button class="info" data-set="${esc(set.id)}" title="Убрать">×</button></div>
           <div class="chips">${locs.map(l => `<button class="chip sm ${loc === l ? 'on' : ''}" data-sloc="${esc(set.id)}" data-l="${esc(l)}">${esc(l)}</button>`).join('')}</div></div>`;
       }).join('')}</div>` : '<div class="muted" style="margin-top:6px">Можно отметить сразу несколько сетов.</div>'}`;
+  }
+
+  /** Категории сета: из таблицы (столбец «Категории»), иначе из встроенного списка. */
+  function setCats(x) {
+    const v = x.cats || (D.SET_CATS_BY_ID || {})[x.id] || '';
+    return String(v).split(/\s*,\s*/).filter(Boolean);
+  }
+  function catList(sets) {
+    const known = D.SET_CATS || [];
+    const used = [...new Set(sets.flatMap(setCats))];
+    return known.filter(c => used.indexOf(c.name) >= 0).concat(used.filter(n => !known.some(c => c.name === n)).map(n => ({ name: n })));
   }
 
   /** Отмеченные сеты текущего раздела, в порядке выбора. */
@@ -506,6 +525,8 @@
     if (d.stage && d.sid) { openModal(stageModal(d.sid, d.stage, d.id, !!d.ed)); return; }
     if (d.mode) { S.form.mode = d.mode; render(); return; }
     if (d.line) { S.form.line = d.line; S.form.sub = ''; render(); return; }
+    if (d.by) { S.form.by = d.by; render(); return; }
+    if (d.cat) { S.form.cat = d.cat; render(); return; }
     if (d.sub !== undefined) { S.form.sub = d.sub; render(); return; }
     if (d.set) { e.stopPropagation(); if (S.form.sets[d.set] !== undefined) delete S.form.sets[d.set]; else S.form.sets[d.set] = ''; render(); return; }
     if (d.sloc) { S.form.sets[d.sloc] = d.l; render(); return; }

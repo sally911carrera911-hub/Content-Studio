@@ -25,9 +25,9 @@ const SEED_CATALOG = [
  {
   "code": "DM-03",
   "dept": "DM",
-  "title": "Селфи «только для тебя»",
+  "title": "Selfie «только для тебя»",
   "level": "SFW",
-  "what": "Селфи как будто отправляешь одному человеку: улыбка, взгляд в камеру.",
+  "what": "Selfie как будто отправляешь одному человеку: улыбка, взгляд в камеру.",
   "qty": "5 кадров",
   "how": "Дневной свет, камера на уровне глаз",
   "avoid": "Одинаковые кадры подряд",
@@ -80,7 +80,7 @@ const SEED_CATALOG = [
  {
   "code": "OF-01",
   "dept": "OF",
-  "title": "Селфи на стену",
+  "title": "Selfie на стену",
   "level": "SFW",
   "what": "Утро, кофе, сборы. Естественно, без позирования.",
   "qty": "5–8 кадров",
@@ -223,9 +223,9 @@ const SEED_CATALOG = [
  {
   "code": "TH-01",
   "dept": "TH",
-  "title": "Селфи + вопрос",
+  "title": "Selfie + вопрос",
   "level": "SFW",
-  "what": "Селфи, к которому пойдёт текст-вопрос подписчикам.",
+  "what": "Selfie, к которому пойдёт текст-вопрос подписчикам.",
   "qty": "3–5 кадров",
   "how": "Дневной свет",
   "avoid": "Откровенные образы",
@@ -308,7 +308,7 @@ const SEED_CATALOG = [
   "avoid": "Откровенные образы",
   "light": "ring"
  },
- {"code":"FS-01","dept":"FS","title":"Пост на стену Fansly","level":"SFW","what":"Селфи или образ дня для стены Fansly.","qty":"5–8 кадров","how":"Дневной свет у окна","avoid":"Те же кадры, что ушли на OF","light":"win"},
+ {"code":"FS-01","dept":"FS","title":"Пост на стену Fansly","level":"SFW","what":"Selfie или образ дня для стены Fansly.","qty":"5–8 кадров","how":"Дневной свет у окна","avoid":"Те же кадры, что ушли на OF","light":"win"},
  {"code":"FS-02","dept":"FS","title":"Тизер к рассылке Fansly","level":"Teasing","what":"Короткий фрагмент для анонса рассылки, обрывается на интересном.","qty":"10–20 сек или 2–3 фото","how":"Как в основном контенте","avoid":"Показывать главное","light":"two"},
  {"code":"OT-01","dept":"OT","title":"Задача по брифу","level":"SFW","what":"Всё, что не подходит под другие коды. Подробности в брифе заявки.","qty":"По брифу","how":"По брифу","avoid":"Начинать без брифа: уточни у отдела","light":"win"},
  {"code":"TV-01","dept":"TV","title":"Видео для OFTV","level":"SFW","what":"Горизонтальное видео по сценарию: влог, интервью, челлендж.","qty":"3–10 мин","how":"Горизонтально 16:9, свет спереди","avoid":"Откровенные образы: OFTV только SFW","light":"ring"},
@@ -318,6 +318,9 @@ const SEED_CATALOG = [
 ];
 
 /** Черновик сетов DM: копируется в листы «Сеты» и «Элементы», дальше правится в таблице. */
+/** Категории (фокус сета) для выбора по категориям. */
+const SET_CATS = ['Selfie', 'Boobs', 'Booty', 'Striptease'];
+
 const SEED_SETS = [
  {
   "id": "DM-B01",
@@ -329,7 +332,34 @@ const SEED_SETS = [
   "location": "Спальня",
   "props": "Без реквизита",
   "refs": "",
-  "base": ""
+  "base": "",
+  "cats": "Selfie, Boobs"
+ },
+ {
+  "id": "DM-B02",
+  "dept": "DM",
+  "line": "База",
+  "sub": "",
+  "title": "Вечер дома",
+  "look": "Мягкий домашний комплект или шёлковый халат",
+  "location": "Гостиная",
+  "props": "Плед, свечи, бокал",
+  "refs": "",
+  "base": "DM-B01",
+  "cats": "Striptease, Booty"
+ },
+ {
+  "id": "DM-B03",
+  "dept": "DM",
+  "line": "База",
+  "sub": "",
+  "title": "Утро в постели",
+  "look": "Оверсайз-рубашка или футболка поверх белья",
+  "location": "Спальня",
+  "props": "Кофе, белое постельное бельё",
+  "refs": "",
+  "base": "DM-B01",
+  "cats": "Selfie, Booty"
  },
  {
   "id": "DM-T01",
@@ -341,7 +371,8 @@ const SEED_SETS = [
   "location": "Спальня",
   "props": "Каблуки, чулки",
   "refs": "",
-  "base": "DM-B01"
+  "base": "DM-B01",
+  "cats": "Booty"
  },
  {
   "id": "DM-T02",
@@ -353,7 +384,8 @@ const SEED_SETS = [
   "location": "Спальня",
   "props": "Скрипт от отдела продаж",
   "refs": "",
-  "base": "DM-B01"
+  "base": "DM-B01",
+  "cats": "Selfie"
  },
  {
   "id": "DM-T03",
@@ -365,7 +397,8 @@ const SEED_SETS = [
   "location": "Спальня",
   "props": "Стетоскоп, шапочка",
   "refs": "",
-  "base": "DM-B01"
+  "base": "DM-B01",
+  "cats": "Boobs, Striptease"
  },
  {
   "id": "DM-T04",
@@ -377,7 +410,8 @@ const SEED_SETS = [
   "location": "Кухня",
   "props": "Фартук, посуда",
   "refs": "",
-  "base": "DM-B01"
+  "base": "DM-B01",
+  "cats": "Booty"
  },
  {
   "id": "DM-S01",
@@ -389,7 +423,8 @@ const SEED_SETS = [
   "location": "Гостиная",
   "props": "Ёлка, гирлянда, колпак",
   "refs": "",
-  "base": "DM-B01"
+  "base": "DM-B01",
+  "cats": "Boobs, Selfie"
  },
  {
   "id": "DM-S02",
@@ -401,7 +436,8 @@ const SEED_SETS = [
   "location": "Кухня",
   "props": "Тыква, плед",
   "refs": "",
-  "base": "DM-B01"
+  "base": "DM-B01",
+  "cats": "Selfie"
  },
  {
   "id": "DM-S03",
@@ -413,7 +449,8 @@ const SEED_SETS = [
   "location": "Спальня",
   "props": "Розы, лепестки, свечи",
   "refs": "",
-  "base": "DM-B01"
+  "base": "DM-B01",
+  "cats": "Boobs, Striptease"
  },
  {
   "id": "DM-S04",
@@ -425,7 +462,8 @@ const SEED_SETS = [
   "location": "Гостиная",
   "props": "Тыква, свечи, маска",
   "refs": "",
-  "base": "DM-B01"
+  "base": "DM-B01",
+  "cats": "Striptease, Booty"
  }
 ];
 const SEED_ELEMENTS = [

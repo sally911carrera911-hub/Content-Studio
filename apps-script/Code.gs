@@ -21,7 +21,7 @@ const REQ_HEAD = ['ID', 'Создана', 'Отдел', 'Модель', 'Код�
 const PEOPLE_HEAD = ['Telegram ID', 'Имя', 'Роль', 'Отдел', 'Модель'];
 const CATALOG_HEAD = ['Код', 'Отдел', 'Название', 'Уровень', 'Что снять', 'Количество', 'Как снять', 'Избегать', 'Свет', 'Референсы'];
 
-const SETS_HEAD = ['ID сета', 'Отдел', 'Линейка', 'Подгруппа', 'Название', 'Образ', 'Локация', 'Реквизит', 'Референсы', 'Основа'];
+const SETS_HEAD = ['ID сета', 'Отдел', 'Линейка', 'Подгруппа', 'Название', 'Образ', 'Локация', 'Реквизит', 'Референсы', 'Основа', 'Категории'];
 const ELEMENTS_HEAD = ['ID сета', 'Ступень', 'Формат', 'Объём', 'Уровень', 'Описание', 'Свет/ракурс', 'Не делать'];
 const STAGES = ['Дразнилка', 'Трипвайер 1', 'Трипвайер 2', 'Основной', 'Апсейл', 'Даунсейл'];
 const LINES = ['База', 'Тематическое', 'Сезонное'];
@@ -70,7 +70,7 @@ function setupSheets() {
   const sets = ensureSheet_(ss, SHEETS.sets, SETS_HEAD);
   const els = ensureSheet_(ss, SHEETS.elements, ELEMENTS_HEAD);
   if (sets.getLastRow() < 2) {
-    const rows = SEED_SETS.map(x => [x.id, x.dept, x.line, x.sub, x.title, x.look, x.location, x.props, x.refs, x.base]);
+    const rows = SEED_SETS.map(x => [x.id, x.dept, x.line, x.sub, x.title, x.look, x.location, x.props, x.refs, x.base, x.cats || '']);
     sets.getRange(2, 1, rows.length, SETS_HEAD.length).setValues(rows);
   }
   if (els.getLastRow() < 2) {
@@ -350,7 +350,7 @@ function readSets_() {
   return sh.getDataRange().getValues().slice(1).filter(r => r[0]).map(r => ({
     id: String(r[0]).trim(), dept: String(r[1]).trim(), line: String(r[2]).trim(), sub: String(r[3]).trim(),
     title: String(r[4]), look: String(r[5]), location: String(r[6]), props: String(r[7]), refs: String(r[8] || ''),
-    base: String(r[9] || '').trim(),
+    base: String(r[9] || '').trim(), cats: String(r[10] || '').trim(),
   }));
 }
 

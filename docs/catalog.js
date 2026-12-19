@@ -64,9 +64,9 @@ window.DEFAULT_DATA = {
   {
    "code": "DM-03",
    "dept": "DM",
-   "title": "Селфи «только для тебя»",
+   "title": "Selfie «только для тебя»",
    "level": "SFW",
-   "what": "Селфи как будто отправляешь одному человеку: улыбка, взгляд в камеру.",
+   "what": "Selfie как будто отправляешь одному человеку: улыбка, взгляд в камеру.",
    "qty": "5 кадров",
    "how": "Дневной свет, камера на уровне глаз",
    "avoid": "Одинаковые кадры подряд",
@@ -123,7 +123,7 @@ window.DEFAULT_DATA = {
   {
    "code": "OF-01",
    "dept": "OF",
-   "title": "Селфи на стену",
+   "title": "Selfie на стену",
    "level": "SFW",
    "what": "Утро, кофе, сборы. Естественно, без позирования.",
    "qty": "5–8 кадров",
@@ -279,9 +279,9 @@ window.DEFAULT_DATA = {
   {
    "code": "TH-01",
    "dept": "TH",
-   "title": "Селфи + вопрос",
+   "title": "Selfie + вопрос",
    "level": "SFW",
-   "what": "Селфи, к которому пойдёт текст-вопрос подписчикам.",
+   "what": "Selfie, к которому пойдёт текст-вопрос подписчикам.",
    "qty": "3–5 кадров",
    "how": "Дневной свет",
    "avoid": "Откровенные образы",
@@ -372,7 +372,7 @@ window.DEFAULT_DATA = {
    "light": "ring",
    "refs": "https://picsum.photos/seed/cs-tt-03-1/600/800 https://picsum.photos/seed/cs-tt-03-2/600/800"
   },
-  {"code":"FS-01","dept":"FS","title":"Пост на стену Fansly","level":"SFW","what":"Селфи или образ дня для стены Fansly.","qty":"5–8 кадров","how":"Дневной свет у окна","avoid":"Те же кадры, что ушли на OF","light":"win"},
+  {"code":"FS-01","dept":"FS","title":"Пост на стену Fansly","level":"SFW","what":"Selfie или образ дня для стены Fansly.","qty":"5–8 кадров","how":"Дневной свет у окна","avoid":"Те же кадры, что ушли на OF","light":"win"},
   {"code":"FS-02","dept":"FS","title":"Тизер к рассылке Fansly","level":"Teasing","what":"Короткий фрагмент для анонса рассылки, обрывается на интересном.","qty":"10–20 сек или 2–3 фото","how":"Как в основном контенте","avoid":"Показывать главное","light":"two"},
   {"code":"OT-01","dept":"OT","title":"Задача по брифу","level":"SFW","what":"Всё, что не подходит под другие коды. Подробности в брифе заявки.","qty":"По брифу","how":"По брифу","avoid":"Начинать без брифа: уточни у отдела","light":"win"},
   {"code":"TV-01","dept":"TV","title":"Видео для OFTV","level":"SFW","what":"Горизонтальное видео по сценарию: влог, интервью, челлендж.","qty":"3–10 мин","how":"Горизонтально 16:9, свет спереди","avoid":"Откровенные образы: OFTV только SFW","light":"ring"},
@@ -383,7 +383,7 @@ window.DEFAULT_DATA = {
  "LIGHT": {
   "win": {
    "name": "Окно сбоку",
-   "for": "Селфи, сеты днём, Reddit, лайфстайл.",
+   "for": "Selfie, сеты днём, Reddit, лайфстайл.",
    "steps": [
     "Встань в 1 метре от окна, повернись к нему лицом примерно наполовину (под 45°).",
     "С другой стороны поставь отражатель: белый лист, простыню или дверцу шкафа.",
@@ -627,3 +627,21 @@ Object.assign(window.DEFAULT_DATA.DEPTS, {
 window.DEFAULT_DATA.CATALOG.forEach(c => {
   if (!c.refs && c.light !== 'none') c.refs = [1, 2].map(i => 'https://picsum.photos/seed/cs-' + c.code.toLowerCase() + '-' + i + '/600/800').join(' ');
 });
+
+/* Базовые сеты 2 и 3, категории сетов */
+(function () {
+  const D = window.DEFAULT_DATA;
+  const extra = [{"id": "DM-B02", "dept": "DM", "line": "База", "sub": "", "title": "Вечер дома", "look": "Мягкий домашний комплект или шёлковый халат", "location": "Гостиная", "props": "Плед, свечи, бокал", "refs": "https://picsum.photos/seed/cs-dm-b02-1/600/800 https://picsum.photos/seed/cs-dm-b02-2/600/800 https://picsum.photos/seed/cs-dm-b02-3/600/800", "base": "DM-B01"}, {"id": "DM-B03", "dept": "DM", "line": "База", "sub": "", "title": "Утро в постели", "look": "Оверсайз-рубашка или футболка поверх белья", "location": "Спальня", "props": "Кофе, белое постельное бельё", "refs": "https://picsum.photos/seed/cs-dm-b03-1/600/800 https://picsum.photos/seed/cs-dm-b03-2/600/800 https://picsum.photos/seed/cs-dm-b03-3/600/800", "base": "DM-B01"}];
+  extra.forEach(x => { x.refs = x.refs || ''; });
+  const i = D.SETS.findIndex(x => x.id === 'DM-B01');
+  D.SETS.splice(i + 1, 0, ...extra.filter(x => !D.SETS.some(y => y.id === x.id)));
+  const cats = {"DM-B01": "Selfie, Boobs", "DM-B02": "Striptease, Booty", "DM-B03": "Selfie, Booty", "DM-T01": "Booty", "DM-T02": "Selfie", "DM-T03": "Boobs, Striptease", "DM-T04": "Booty", "DM-S01": "Boobs, Selfie", "DM-S02": "Selfie", "DM-S03": "Boobs, Striptease", "DM-S04": "Striptease, Booty"};
+  D.SETS.forEach(x => { if (!x.cats && cats[x.id]) x.cats = cats[x.id]; });
+  D.SET_CATS = [
+    { name: 'Selfie', note: 'От первого лица, взгляд в камеру, лицо и улыбка' },
+    { name: 'Boobs', note: 'Акцент на грудь: бельё, вырез, крупные планы' },
+    { name: 'Booty', note: 'Фигура сзади и в профиль, бёдра, линия спины' },
+    { name: 'Striptease', note: 'Медленный танец и постепенное раздевание' },
+  ];
+  D.SET_CATS_BY_ID = cats;
+})();
