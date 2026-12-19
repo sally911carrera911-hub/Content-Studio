@@ -628,20 +628,18 @@ window.DEFAULT_DATA.CATALOG.forEach(c => {
   if (!c.refs && c.light !== 'none') c.refs = [1, 2].map(i => 'https://picsum.photos/seed/cs-' + c.code.toLowerCase() + '-' + i + '/600/800').join(' ');
 });
 
-/* Базовые сеты 2 и 3, категории сетов */
+/* Базовые сеты 2 и 3 и паки по категориям (только в «Базе») */
 (function () {
   const D = window.DEFAULT_DATA;
-  const extra = [{"id": "DM-B02", "dept": "DM", "line": "База", "sub": "", "title": "Вечер дома", "look": "Мягкий домашний комплект или шёлковый халат", "location": "Гостиная", "props": "Плед, свечи, бокал", "refs": "https://picsum.photos/seed/cs-dm-b02-1/600/800 https://picsum.photos/seed/cs-dm-b02-2/600/800 https://picsum.photos/seed/cs-dm-b02-3/600/800", "base": "DM-B01"}, {"id": "DM-B03", "dept": "DM", "line": "База", "sub": "", "title": "Утро в постели", "look": "Оверсайз-рубашка или футболка поверх белья", "location": "Спальня", "props": "Кофе, белое постельное бельё", "refs": "https://picsum.photos/seed/cs-dm-b03-1/600/800 https://picsum.photos/seed/cs-dm-b03-2/600/800 https://picsum.photos/seed/cs-dm-b03-3/600/800", "base": "DM-B01"}];
-  extra.forEach(x => { x.refs = x.refs || ''; });
+  const pics = id => [1, 2, 3].map(i => 'https://picsum.photos/seed/cs-' + id.toLowerCase() + '-' + i + '/600/800').join(' ');
+  const extra = [{"id": "DM-B02", "dept": "DM", "line": "База", "sub": "", "title": "Вечер дома", "look": "Мягкий домашний комплект или шёлковый халат", "location": "Гостиная", "props": "Плед, свечи, бокал", "base": "DM-B01"}, {"id": "DM-B03", "dept": "DM", "line": "База", "sub": "", "title": "Утро в постели", "look": "Оверсайз-рубашка или футболка поверх белья", "location": "Спальня", "props": "Кофе, белое постельное бельё", "base": "DM-B01"}].concat([{"id": "DM-B04", "dept": "DM", "line": "База", "sub": "", "title": "Selfie", "look": "Селфи от первого лица: лицо, улыбка, взгляд в камеру", "location": "Спальня", "props": "Без реквизита", "base": "DM-B01", "cats": "Selfie", "refs": "https://picsum.photos/seed/cs-dm-b04-1/600/800 https://picsum.photos/seed/cs-dm-b04-2/600/800 https://picsum.photos/seed/cs-dm-b04-3/600/800"}, {"id": "DM-B05", "dept": "DM", "line": "База", "sub": "", "title": "Boobs", "look": "Акцент на грудь: бельё, вырез, крупные планы", "location": "Спальня", "props": "Бельё на выбор", "base": "DM-B01", "cats": "Boobs", "refs": "https://picsum.photos/seed/cs-dm-b05-1/600/800 https://picsum.photos/seed/cs-dm-b05-2/600/800 https://picsum.photos/seed/cs-dm-b05-3/600/800"}, {"id": "DM-B06", "dept": "DM", "line": "База", "sub": "", "title": "Booty", "look": "Фигура сзади и в профиль: бёдра, линия спины", "location": "Спальня", "props": "Зеркало", "base": "DM-B01", "cats": "Booty", "refs": "https://picsum.photos/seed/cs-dm-b06-1/600/800 https://picsum.photos/seed/cs-dm-b06-2/600/800 https://picsum.photos/seed/cs-dm-b06-3/600/800"}, {"id": "DM-B07", "dept": "DM", "line": "База", "sub": "", "title": "Striptease", "look": "Медленный танец и постепенное раздевание", "location": "Спальня", "props": "Музыка, мягкий свет", "base": "DM-B01", "cats": "Striptease", "refs": "https://picsum.photos/seed/cs-dm-b07-1/600/800 https://picsum.photos/seed/cs-dm-b07-2/600/800 https://picsum.photos/seed/cs-dm-b07-3/600/800"}]);
+  extra.forEach(x => { x.refs = x.refs || pics(x.id); x.cats = x.cats || ''; });
   const i = D.SETS.findIndex(x => x.id === 'DM-B01');
   D.SETS.splice(i + 1, 0, ...extra.filter(x => !D.SETS.some(y => y.id === x.id)));
-  const cats = {"DM-B01": "Selfie, Boobs", "DM-B02": "Striptease, Booty", "DM-B03": "Selfie, Booty", "DM-T01": "Booty", "DM-T02": "Selfie", "DM-T03": "Boobs, Striptease", "DM-T04": "Booty", "DM-S01": "Boobs, Selfie", "DM-S02": "Selfie", "DM-S03": "Boobs, Striptease", "DM-S04": "Striptease, Booty"};
-  D.SETS.forEach(x => { if (!x.cats && cats[x.id]) x.cats = cats[x.id]; });
   D.SET_CATS = [
     { name: 'Selfie', note: 'От первого лица, взгляд в камеру, лицо и улыбка' },
     { name: 'Boobs', note: 'Акцент на грудь: бельё, вырез, крупные планы' },
     { name: 'Booty', note: 'Фигура сзади и в профиль, бёдра, линия спины' },
     { name: 'Striptease', note: 'Медленный танец и постепенное раздевание' },
   ];
-  D.SET_CATS_BY_ID = cats;
 })();

@@ -333,7 +333,7 @@ const SEED_SETS = [
   "props": "Без реквизита",
   "refs": "",
   "base": "",
-  "cats": "Selfie, Boobs"
+  "cats": ""
  },
  {
   "id": "DM-B02",
@@ -346,7 +346,7 @@ const SEED_SETS = [
   "props": "Плед, свечи, бокал",
   "refs": "",
   "base": "DM-B01",
-  "cats": "Striptease, Booty"
+  "cats": ""
  },
  {
   "id": "DM-B03",
@@ -359,7 +359,59 @@ const SEED_SETS = [
   "props": "Кофе, белое постельное бельё",
   "refs": "",
   "base": "DM-B01",
-  "cats": "Selfie, Booty"
+  "cats": ""
+ },
+ {
+  "id": "DM-B04",
+  "dept": "DM",
+  "line": "База",
+  "sub": "",
+  "title": "Selfie",
+  "look": "Селфи от первого лица: лицо, улыбка, взгляд в камеру",
+  "location": "Спальня",
+  "props": "Без реквизита",
+  "base": "DM-B01",
+  "cats": "Selfie",
+  "refs": ""
+ },
+ {
+  "id": "DM-B05",
+  "dept": "DM",
+  "line": "База",
+  "sub": "",
+  "title": "Boobs",
+  "look": "Акцент на грудь: бельё, вырез, крупные планы",
+  "location": "Спальня",
+  "props": "Бельё на выбор",
+  "base": "DM-B01",
+  "cats": "Boobs",
+  "refs": ""
+ },
+ {
+  "id": "DM-B06",
+  "dept": "DM",
+  "line": "База",
+  "sub": "",
+  "title": "Booty",
+  "look": "Фигура сзади и в профиль: бёдра, линия спины",
+  "location": "Спальня",
+  "props": "Зеркало",
+  "base": "DM-B01",
+  "cats": "Booty",
+  "refs": ""
+ },
+ {
+  "id": "DM-B07",
+  "dept": "DM",
+  "line": "База",
+  "sub": "",
+  "title": "Striptease",
+  "look": "Медленный танец и постепенное раздевание",
+  "location": "Спальня",
+  "props": "Музыка, мягкий свет",
+  "base": "DM-B01",
+  "cats": "Striptease",
+  "refs": ""
  },
  {
   "id": "DM-T01",
@@ -372,7 +424,7 @@ const SEED_SETS = [
   "props": "Каблуки, чулки",
   "refs": "",
   "base": "DM-B01",
-  "cats": "Booty"
+  "cats": ""
  },
  {
   "id": "DM-T02",
@@ -385,7 +437,7 @@ const SEED_SETS = [
   "props": "Скрипт от отдела продаж",
   "refs": "",
   "base": "DM-B01",
-  "cats": "Selfie"
+  "cats": ""
  },
  {
   "id": "DM-T03",
@@ -398,7 +450,7 @@ const SEED_SETS = [
   "props": "Стетоскоп, шапочка",
   "refs": "",
   "base": "DM-B01",
-  "cats": "Boobs, Striptease"
+  "cats": ""
  },
  {
   "id": "DM-T04",
@@ -411,7 +463,7 @@ const SEED_SETS = [
   "props": "Фартук, посуда",
   "refs": "",
   "base": "DM-B01",
-  "cats": "Booty"
+  "cats": ""
  },
  {
   "id": "DM-S01",
@@ -424,7 +476,7 @@ const SEED_SETS = [
   "props": "Ёлка, гирлянда, колпак",
   "refs": "",
   "base": "DM-B01",
-  "cats": "Boobs, Selfie"
+  "cats": ""
  },
  {
   "id": "DM-S02",
@@ -437,7 +489,7 @@ const SEED_SETS = [
   "props": "Тыква, плед",
   "refs": "",
   "base": "DM-B01",
-  "cats": "Selfie"
+  "cats": ""
  },
  {
   "id": "DM-S03",
@@ -450,7 +502,7 @@ const SEED_SETS = [
   "props": "Розы, лепестки, свечи",
   "refs": "",
   "base": "DM-B01",
-  "cats": "Boobs, Striptease"
+  "cats": ""
  },
  {
   "id": "DM-S04",
@@ -463,7 +515,7 @@ const SEED_SETS = [
   "props": "Тыква, свечи, маска",
   "refs": "",
   "base": "DM-B01",
-  "cats": "Striptease, Booty"
+  "cats": ""
  }
 ];
 const SEED_ELEMENTS = [
