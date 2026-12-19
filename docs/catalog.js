@@ -70,7 +70,8 @@ window.DEFAULT_DATA = {
    "qty": "5 кадров",
    "how": "Дневной свет, камера на уровне глаз",
    "avoid": "Одинаковые кадры подряд",
-   "light": "win"
+   "light": "win",
+   "refs": "https://picsum.photos/seed/cs-dm-03-1/600/800 https://picsum.photos/seed/cs-dm-03-2/600/800"
   },
   {
    "code": "DM-04",
@@ -81,7 +82,8 @@ window.DEFAULT_DATA = {
    "qty": "15–20 кадров",
    "how": "Мягкий свет, спальня",
    "avoid": "Брендовые логотипы в кадре",
-   "light": "two"
+   "light": "two",
+   "refs": "https://picsum.photos/seed/cs-dm-04-1/600/800 https://picsum.photos/seed/cs-dm-04-2/600/800"
   },
   {
    "code": "DM-05",
@@ -92,7 +94,8 @@ window.DEFAULT_DATA = {
    "qty": "3–8 мин",
    "how": "Вертикально",
    "avoid": "Всё, что не согласовано с тобой заранее",
-   "light": "two"
+   "light": "two",
+   "refs": "https://picsum.photos/seed/cs-dm-05-1/600/800 https://picsum.photos/seed/cs-dm-05-2/600/800"
   },
   {
    "code": "DM-06",
@@ -103,7 +106,8 @@ window.DEFAULT_DATA = {
    "qty": "1–3 кадра",
    "how": "Дневной свет",
    "avoid": "Ошибка в имени: проверь дважды",
-   "light": "win"
+   "light": "win",
+   "refs": "https://picsum.photos/seed/cs-dm-06-1/600/800 https://picsum.photos/seed/cs-dm-06-2/600/800"
   },
   {
    "code": "DM-07",
@@ -125,7 +129,8 @@ window.DEFAULT_DATA = {
    "qty": "5–8 кадров",
    "how": "Дневной свет у окна",
    "avoid": "Фильтры-маски, беспорядок",
-   "light": "win"
+   "light": "win",
+   "refs": "https://picsum.photos/seed/cs-of-01-1/600/800 https://picsum.photos/seed/cs-of-01-2/600/800"
   },
   {
    "code": "OF-02",
@@ -136,7 +141,8 @@ window.DEFAULT_DATA = {
    "qty": "10 кадров",
    "how": "Тёплый свет, чистое зеркало",
    "avoid": "Телефон закрывает лицо",
-   "light": "win"
+   "light": "win",
+   "refs": "https://picsum.photos/seed/cs-of-02-1/600/800 https://picsum.photos/seed/cs-of-02-2/600/800"
   },
   {
    "code": "OF-03",
@@ -147,7 +153,8 @@ window.DEFAULT_DATA = {
    "qty": "15–30 сек",
    "how": "Вертикально, лицо по центру",
    "avoid": "Музыка на фоне",
-   "light": "ring"
+   "light": "ring",
+   "refs": "https://picsum.photos/seed/cs-of-03-1/600/800 https://picsum.photos/seed/cs-of-03-2/600/800"
   },
   {
    "code": "OF-04",
@@ -158,7 +165,8 @@ window.DEFAULT_DATA = {
    "qty": "3–5 клипов по 10 сек",
    "how": "Естественный свет",
    "avoid": "Адрес, вид из окна, номера машин",
-   "light": "win"
+   "light": "win",
+   "refs": "https://picsum.photos/seed/cs-of-04-1/600/800 https://picsum.photos/seed/cs-of-04-2/600/800"
   },
   {
    "code": "OF-05",
@@ -169,7 +177,8 @@ window.DEFAULT_DATA = {
    "qty": "10–20 сек или 2–3 фото",
    "how": "Как в основном контенте",
    "avoid": "Показывать главное",
-   "light": "two"
+   "light": "two",
+   "refs": "https://picsum.photos/seed/cs-of-05-1/600/800 https://picsum.photos/seed/cs-of-05-2/600/800"
   },
   {
    "code": "VIP-01",
@@ -180,7 +189,8 @@ window.DEFAULT_DATA = {
    "qty": "25–30 кадров",
    "how": "Мягкий свет, однотонный фон",
    "avoid": "Повтор образа из прошлых 4 недель",
-   "light": "two"
+   "light": "two",
+   "refs": "https://picsum.photos/seed/cs-vip-01-1/600/800 https://picsum.photos/seed/cs-vip-01-2/600/800"
   },
   {
    "code": "VIP-02",
@@ -191,7 +201,8 @@ window.DEFAULT_DATA = {
    "qty": "5–10 мин",
    "how": "Горизонтально и вертикально",
    "avoid": "Всё, что не согласовано с тобой заранее",
-   "light": "two"
+   "light": "two",
+   "refs": "https://picsum.photos/seed/cs-vip-02-1/600/800 https://picsum.photos/seed/cs-vip-02-2/600/800"
   },
   {
    "code": "VIP-03",
@@ -202,7 +213,8 @@ window.DEFAULT_DATA = {
    "qty": "1–2 мин",
    "how": "Как есть",
    "avoid": "Чужие лица в кадре",
-   "light": "win"
+   "light": "win",
+   "refs": "https://picsum.photos/seed/cs-vip-03-1/600/800 https://picsum.photos/seed/cs-vip-03-2/600/800"
   },
   {
    "code": "VIP-04",
@@ -213,7 +225,8 @@ window.DEFAULT_DATA = {
    "qty": "1–3 мин",
    "how": "Полный рост, штатив",
    "avoid": "Паузы, чтобы взять телефон",
-   "light": "win"
+   "light": "win",
+   "refs": "https://picsum.photos/seed/cs-vip-04-1/600/800 https://picsum.photos/seed/cs-vip-04-2/600/800"
   },
   {
    "code": "RD-01",
@@ -224,7 +237,8 @@ window.DEFAULT_DATA = {
    "qty": "2–3 кадра",
    "how": "Лицо и листок в фокусе",
    "avoid": "Печатный текст вместо руки",
-   "light": "win"
+   "light": "win",
+   "refs": "https://picsum.photos/seed/cs-rd-01-1/600/800 https://picsum.photos/seed/cs-rd-01-2/600/800"
   },
   {
    "code": "RD-02",
@@ -235,7 +249,8 @@ window.DEFAULT_DATA = {
    "qty": "5–10 кадров",
    "how": "Вертикально, естественно, как любительское",
    "avoid": "Студийный вид: на Reddit заходит «живое»",
-   "light": "win"
+   "light": "win",
+   "refs": "https://picsum.photos/seed/cs-rd-02-1/600/800 https://picsum.photos/seed/cs-rd-02-2/600/800"
   },
   {
    "code": "RD-03",
@@ -246,7 +261,8 @@ window.DEFAULT_DATA = {
    "qty": "15 кадров",
    "how": "Разные ракурсы и фоны",
    "avoid": "Одинаковые кадры: сабы банят дубли",
-   "light": "win"
+   "light": "win",
+   "refs": "https://picsum.photos/seed/cs-rd-03-1/600/800 https://picsum.photos/seed/cs-rd-03-2/600/800"
   },
   {
    "code": "RD-04",
@@ -257,7 +273,8 @@ window.DEFAULT_DATA = {
    "qty": "5–10 сек",
    "how": "Вертикально, без склеек",
    "avoid": "Водяные знаки других сайтов",
-   "light": "win"
+   "light": "win",
+   "refs": "https://picsum.photos/seed/cs-rd-04-1/600/800 https://picsum.photos/seed/cs-rd-04-2/600/800"
   },
   {
    "code": "TH-01",
@@ -268,7 +285,8 @@ window.DEFAULT_DATA = {
    "qty": "3–5 кадров",
    "how": "Дневной свет",
    "avoid": "Откровенные образы",
-   "light": "win"
+   "light": "win",
+   "refs": "https://picsum.photos/seed/cs-th-01-1/600/800 https://picsum.photos/seed/cs-th-01-2/600/800"
   },
   {
    "code": "TH-02",
@@ -279,7 +297,8 @@ window.DEFAULT_DATA = {
    "qty": "5–8 кадров",
    "how": "Естественно",
    "avoid": "Откровенные образы",
-   "light": "street"
+   "light": "street",
+   "refs": "https://picsum.photos/seed/cs-th-02-1/600/800 https://picsum.photos/seed/cs-th-02-2/600/800"
   },
   {
    "code": "IG-01",
@@ -290,7 +309,8 @@ window.DEFAULT_DATA = {
    "qty": "7–15 сек",
    "how": "Вертикально 9:16, свет спереди",
    "avoid": "Откровенные образы, ссылки на OF в кадре",
-   "light": "ring"
+   "light": "ring",
+   "refs": "https://picsum.photos/seed/cs-ig-01-1/600/800 https://picsum.photos/seed/cs-ig-01-2/600/800"
   },
   {
    "code": "IG-02",
@@ -301,7 +321,8 @@ window.DEFAULT_DATA = {
    "qty": "5–7 шт.",
    "how": "Вертикально",
    "avoid": "Геолокация и адрес",
-   "light": "win"
+   "light": "win",
+   "refs": "https://picsum.photos/seed/cs-ig-02-1/600/800 https://picsum.photos/seed/cs-ig-02-2/600/800"
   },
   {
    "code": "IG-03",
@@ -312,7 +333,8 @@ window.DEFAULT_DATA = {
    "qty": "5 кадров",
    "how": "Золотой час или окно",
    "avoid": "Откровенные образы",
-   "light": "street"
+   "light": "street",
+   "refs": "https://picsum.photos/seed/cs-ig-03-1/600/800 https://picsum.photos/seed/cs-ig-03-2/600/800"
   },
   {
    "code": "TT-01",
@@ -323,7 +345,8 @@ window.DEFAULT_DATA = {
    "qty": "7–15 сек",
    "how": "Вертикально 9:16",
    "avoid": "Откровенные образы, упоминание OF",
-   "light": "ring"
+   "light": "ring",
+   "refs": "https://picsum.photos/seed/cs-tt-01-1/600/800 https://picsum.photos/seed/cs-tt-01-2/600/800"
   },
   {
    "code": "TT-02",
@@ -334,7 +357,8 @@ window.DEFAULT_DATA = {
    "qty": "15–30 сек",
    "how": "Лицо по центру, тихо",
    "avoid": "Читать с экрана",
-   "light": "ring"
+   "light": "ring",
+   "refs": "https://picsum.photos/seed/cs-tt-02-1/600/800 https://picsum.photos/seed/cs-tt-02-2/600/800"
   },
   {
    "code": "TT-03",
@@ -345,7 +369,8 @@ window.DEFAULT_DATA = {
    "qty": "30–60 сек",
    "how": "Свет спереди",
    "avoid": "Откровенные образы",
-   "light": "ring"
+   "light": "ring",
+   "refs": "https://picsum.photos/seed/cs-tt-03-1/600/800 https://picsum.photos/seed/cs-tt-03-2/600/800"
   },
   {"code":"FS-01","dept":"FS","title":"Пост на стену Fansly","level":"SFW","what":"Селфи или образ дня для стены Fansly.","qty":"5–8 кадров","how":"Дневной свет у окна","avoid":"Те же кадры, что ушли на OF","light":"win"},
   {"code":"FS-02","dept":"FS","title":"Тизер к рассылке Fansly","level":"Teasing","what":"Короткий фрагмент для анонса рассылки, обрывается на интересном.","qty":"10–20 сек или 2–3 фото","how":"Как в основном контенте","avoid":"Показывать главное","light":"two"},
@@ -416,7 +441,7 @@ window.DEFAULT_DATA.SETS = [
   "look": "Бельё или домашний образ из твоего гардероба",
   "location": "Спальня",
   "props": "Без реквизита",
-  "refs": "",
+  "refs": "https://picsum.photos/seed/cs-dm-b01-1/600/800 https://picsum.photos/seed/cs-dm-b01-2/600/800 https://picsum.photos/seed/cs-dm-b01-3/600/800",
   "base": ""
  },
  {
@@ -428,7 +453,7 @@ window.DEFAULT_DATA.SETS = [
   "look": "Чулки или босиком, педикюр обязателен",
   "location": "Спальня",
   "props": "Каблуки, чулки",
-  "refs": "",
+  "refs": "https://picsum.photos/seed/cs-dm-t01-1/600/800 https://picsum.photos/seed/cs-dm-t01-2/600/800 https://picsum.photos/seed/cs-dm-t01-3/600/800",
   "base": "DM-B01"
  },
  {
@@ -440,7 +465,7 @@ window.DEFAULT_DATA.SETS = [
   "look": "Образ на выбор, акцент на голос и взгляд в камеру",
   "location": "Спальня",
   "props": "Скрипт от отдела продаж",
-  "refs": "",
+  "refs": "https://picsum.photos/seed/cs-dm-t02-1/600/800 https://picsum.photos/seed/cs-dm-t02-2/600/800 https://picsum.photos/seed/cs-dm-t02-3/600/800",
   "base": "DM-B01"
  },
  {
@@ -452,7 +477,7 @@ window.DEFAULT_DATA.SETS = [
   "look": "Костюм медсестры",
   "location": "Спальня",
   "props": "Стетоскоп, шапочка",
-  "refs": "",
+  "refs": "https://picsum.photos/seed/cs-dm-t03-1/600/800 https://picsum.photos/seed/cs-dm-t03-2/600/800 https://picsum.photos/seed/cs-dm-t03-3/600/800",
   "base": "DM-B01"
  },
  {
@@ -464,7 +489,7 @@ window.DEFAULT_DATA.SETS = [
   "look": "Фартук, домашний образ",
   "location": "Кухня",
   "props": "Фартук, посуда",
-  "refs": "",
+  "refs": "https://picsum.photos/seed/cs-dm-t04-1/600/800 https://picsum.photos/seed/cs-dm-t04-2/600/800 https://picsum.photos/seed/cs-dm-t04-3/600/800",
   "base": "DM-B01"
  },
  {
@@ -476,7 +501,7 @@ window.DEFAULT_DATA.SETS = [
   "look": "Красное, белое, пушистое",
   "location": "Гостиная",
   "props": "Ёлка, гирлянда, колпак",
-  "refs": "",
+  "refs": "https://picsum.photos/seed/cs-dm-s01-1/600/800 https://picsum.photos/seed/cs-dm-s01-2/600/800 https://picsum.photos/seed/cs-dm-s01-3/600/800",
   "base": "DM-B01"
  },
  {
@@ -488,7 +513,7 @@ window.DEFAULT_DATA.SETS = [
   "look": "Тёплый осенний образ",
   "location": "Кухня",
   "props": "Тыква, плед",
-  "refs": "",
+  "refs": "https://picsum.photos/seed/cs-dm-s02-1/600/800 https://picsum.photos/seed/cs-dm-s02-2/600/800 https://picsum.photos/seed/cs-dm-s02-3/600/800",
   "base": "DM-B01"
  },
  {
@@ -500,7 +525,7 @@ window.DEFAULT_DATA.SETS = [
   "look": "Красное или розовое бельё",
   "location": "Спальня",
   "props": "Розы, лепестки, свечи",
-  "refs": "",
+  "refs": "https://picsum.photos/seed/cs-dm-s03-1/600/800 https://picsum.photos/seed/cs-dm-s03-2/600/800 https://picsum.photos/seed/cs-dm-s03-3/600/800",
   "base": "DM-B01"
  },
  {
@@ -512,7 +537,7 @@ window.DEFAULT_DATA.SETS = [
   "look": "Костюм на выбор: ведьма, кошка, вампир",
   "location": "Гостиная",
   "props": "Тыква, свечи, маска",
-  "refs": "",
+  "refs": "https://picsum.photos/seed/cs-dm-s04-1/600/800 https://picsum.photos/seed/cs-dm-s04-2/600/800 https://picsum.photos/seed/cs-dm-s04-3/600/800",
   "base": "DM-B01"
  }
 ];
@@ -596,4 +621,9 @@ Object.assign(window.DEFAULT_DATA.DEPTS, {
  TH: { label: "Threads", name: "Threads", about: "Лайфстайл и общение. Только SFW." },
  TV: { label: "OFTV", name: "OFTV", about: "Горизонтальные SFW-видео для OFTV: влоги, интервью, челленджи." },
  YT: { label: "YouTube", name: "YouTube", about: "Shorts и влоги. Только SFW." }
+});
+
+/* Демо-фото для кодов без референсов (в рабочем боте фото берутся из таблицы). */
+window.DEFAULT_DATA.CATALOG.forEach(c => {
+  if (!c.refs && c.light !== 'none') c.refs = [1, 2].map(i => 'https://picsum.photos/seed/cs-' + c.code.toLowerCase() + '-' + i + '/600/800').join(' ');
 });

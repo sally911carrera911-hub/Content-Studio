@@ -80,18 +80,28 @@
     return DEPS[S.me.dept] ? DEPS[S.me.dept].sections : [S.me.dept];
   }
   function depsAllowed() { return Object.keys(DEPS).filter(k => DEPS[k].sections.some(x => deptsAllowed().indexOf(x) >= 0)); }
-  function sectionsIn(dep) { return DEPS[dep].sections.filter(x => deptsAllowed().indexOf(x) >= 0); }
+  function sectionsIn(dep) { return ((DEPS[dep] || {}).sections || []).filter(x => deptsAllowed().indexOf(x) >= 0); }
   const MONO = dep => `<span class="mono">${esc(DEPS[dep].mono)}</span>`;
   function links(s) {
     return String(s || '').split(/[\s,]+/).filter(Boolean).map(u => /^https?:\/\//i.test(u)
       ? `<a href="${esc(u)}" data-link="${esc(u)}">${esc(u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40))}</a>` : esc(u)).join('<br>');
   }
 
+  /** Ссылка на картинку: по расширению или по известным фотохостингам. */
+  function isImg(u) {
+    return /\.(jpe?g|png|webp|gif)(\?|$)/i.test(u) || /^https?:\/\/(picsum\.photos|images\.unsplash\.com|i\.imgur\.com|i\.pinimg\.com)\//i.test(u);
+  }
+  function imgsOf(s) { return String(s || '').split(/[\s,]+/).filter(u => /^https?:\/\//i.test(u) && isImg(u)); }
+  /** Полоска превью-фото для карточки сета. */
+  function thumbs(s, max) {
+    const im = imgsOf(s).slice(0, max || 4);
+    return im.length ? `<div class="thumbs">${im.map(u => `<a data-link="${esc(u)}" href="${esc(u)}"><img src="${esc(u)}" alt="пример" loading="lazy"></a>`).join('')}</div>` : '';
+  }
   function hasRefs(k) { return !!String(k.refs || '').trim(); }
   function refsBlock(s) {
     const items = String(s || '').split(/[\s,]+/).filter(u => /^https?:\/\//i.test(u));
     if (!items.length) return '';
-    return `<div class="refgrid">${items.map(u => /\.(jpe?g|png|webp|gif)(\?|$)/i.test(u)
+    return `<div class="refgrid">${items.map(u => isImg(u)
       ? `<a data-link="${esc(u)}" href="${esc(u)}"><img src="${esc(u)}" alt="референс" loading="lazy"></a>`
       : `<a class="reflink" data-link="${esc(u)}" href="${esc(u)}">${I('link', 14)} ${esc(u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 34))}</a>`).join('')}</div>`;
   }
@@ -161,8 +171,8 @@
       if (r.catalog && r.catalog.length) S.catalog = r.catalog;
       if (r.sets && r.sets.length) S.sets = r.sets;
       if (r.elements && r.elements.length) S.elements = r.elements;
-      S.department = depsAllowed()[0];
-      S.dept = sectionsIn(S.department)[0];
+      S.department = depsAllowed()[0] || '';
+      S.dept = S.department ? sectionsIn(S.department)[0] : '';
       S.tab = S.me.role === 'модель' ? 'model' : 'new';
       const dep0 = S.me.role === 'отдел' ? depsAllowed()[0] : '';
       document.getElementById('who').innerHTML = `<span class="av">${dep0 ? esc(DEPS[dep0].mono) : I(S.me.role === 'модель' ? 'camera' : 'crown', 15)}</span><span>${esc(S.me.name)}<small>${esc(S.me.role === 'модель' ? 'модель' : S.me.role === 'админ' ? 'админ' : dep0)}</small></span>`;
@@ -240,7 +250,7 @@
       ${subs.length ? `<div class="chips" style="margin-top:6px">${['', ...subs].map(x => `<button class="chip sm ${f.sub === x ? 'on' : ''}" data-sub="${esc(x)}">${esc(x || 'Все')}</button>`).join('')}</div>` : ''}
       <div class="lbl">Сет</div>
       <div class="codes">${list.map(x => `<div class="code ${f.sets[x.id] !== undefined ? 'on' : ''}" data-set="${esc(x.id)}">
-          <span class="c">${esc(x.id)}</span>
+          ${imgsOf(x.refs)[0] ? `<img class="cov" src="${esc(imgsOf(x.refs)[0])}" alt="" loading="lazy">` : ''}<span class="c">${esc(x.id)}</span>
           <span class="t">${esc(x.title)}${x.sub ? ` <span class="lvl SFW">${esc(x.sub)}</span>` : ''}<small>${esc(x.look)}</small></span>
           <button class="info" data-setinfo="${esc(x.id)}" title="Что входит в сет">?</button>
         </div>`).join('') || '<div class="muted">В этой линейке пока нет сетов. Добавь их в лист «Сеты».</div>'}</div>
@@ -403,6 +413,7 @@
       const st = r.stages || {};
       const els = elementsFor(set.id);
       const done = els.filter(e => st[e.stage] === 'Загружено').length;
+      h += thumbs(set.refs + ' ' + (r.refs || ''));
       h += `<div class="setmeta">${I('user', 14)} ${esc(set.look)}<br>${I('grid', 14)} ${esc(r.location || set.location)} · ${esc(set.props)}</div>
         <div class="stages"><div class="stagehead"><span>Ступени</span><span>${done}/${els.length} загружено</span></div>
         ${els.map((e, n) => { const ss = st[e.stage] || 'Новая'; return `<button class="stage s-${STATUS[ss]}" data-stage="${esc(e.stage)}" data-sid="${esc(set.id)}" data-id="${esc(r.id)}" data-ed="${o.editable ? 1 : ''}">
